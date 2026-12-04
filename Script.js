@@ -1,6 +1,6 @@
 // 인터랙션 조정 — S1 비율은 0~1, 시간은 밀리초입니다.
 const MOTION = {
-  chile: { x: .594, y: .575 }, zoom: 3, zoomEnd: .55, photoEnd: .85, rise: 24,
+  chile: { x: .594, y: .575 }, zoom: 3, zoomStart: .55, zoomEnd: .78, photoEnd: .92, rise: 24,
   introEnd: .44, satelliteSwap: [.51,.59], satelliteExit: [.65,.69],
   groundFade: [.69,.78], groundSwap: [.83,.88], lastCaption: [.93,.98],
   closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, questionHold: 3000, hintAuto: 5000,
@@ -57,7 +57,7 @@ let answer;
 function paintIntro(p) {
   const m=MOTION;
   const opening=p/m.introEnd;
-  const z=ease(opening,0,m.zoomEnd);
+  const z=ease(opening,m.zoomStart,m.zoomEnd);
   const scale=reducedMotion.matches?1:1+(m.zoom-1)*z;
   const layout=earth.parentNode;
   const x=layout.clientWidth/2-earth.offsetLeft-earth.offsetWidth*m.chile.x;
@@ -68,7 +68,7 @@ function paintIntro(p) {
   earth.style.opacity=1-photo;
   titles.forEach((el,i)=>{
     const fadeIn=i?ease(opening,(i-1)*.17+.08,(i-1)*.17+.17):1;
-    el.style.opacity=fadeIn*(1-ease(opening,i*.17+.08,i===2?m.zoomEnd:i*.17+.17));
+    el.style.opacity=fadeIn*(1-ease(opening,i*.17+.08,i===2?m.zoomStart:i*.17+.17));
   });
   satellite.style.opacity=photo;
   const landscape=ease(p,...m.groundFade);
@@ -80,8 +80,9 @@ function paintIntro(p) {
   if(satellite.naturalWidth){
     const ratio=Math.max(satellite.clientWidth/satellite.naturalWidth,satellite.clientHeight/satellite.naturalHeight);
     const anchor=parseFloat(getComputedStyle(satellite).objectPosition)/100;
-    alertSpot.style.left=(satellite.clientWidth*anchor+(.45-anchor)*satellite.naturalWidth*ratio)+'px';
-    alertSpot.style.top=(satellite.clientHeight/2-.14*satellite.naturalHeight*ratio)+'px';
+    alertSpot.style.width=(.21*satellite.naturalWidth*ratio)+'px';
+    alertSpot.style.left=(satellite.clientWidth*anchor+(.434-anchor)*satellite.naturalWidth*ratio)+'px';
+    alertSpot.style.top=(satellite.clientHeight/2-.125*satellite.naturalHeight*ratio)+'px';
   }
   // 각 글 상자는 사라진 뒤 짧은 빈 구간을 두고 다음 글이 나타납니다.
   const fades=[[null,[.50,.54]],[[.58,.62],[.66,.70]],[[.74,.78],[.82,.85]],[[.89,.92],[.94,.97]],[[.97,1],null]];

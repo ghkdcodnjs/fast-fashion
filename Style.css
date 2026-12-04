@@ -174,9 +174,9 @@ html { scroll-behavior: smooth; }
 /* 아타카마 폐의류 지점의 경고 링 */
 .alert-location {
   position: absolute;
-  left: 45%;
-  top: 36%;
-  width: clamp(48px, 10vmin, 120px);
+  left: 43.4%;
+  top: 37.5%;
+  width: 27vw;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -185,7 +185,8 @@ html { scroll-behavior: smooth; }
   content: "";
   display: block;
   height: 100%;
-  border: 3px solid #ff2626;
+  box-sizing: border-box;
+  border: clamp(4px, .65vmin, 8px) solid #ff2626;
   border-radius: 50%;
   box-shadow: 0 0 12px #ff2626a0;
   animation: atacama-alert 1s ease-in-out infinite alternate;
