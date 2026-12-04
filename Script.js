@@ -294,7 +294,9 @@ const garments=[...openCloset.querySelectorAll('.garment-hit')];
 function addImage(button,src){
   const img=new Image();img.alt='';img.src='images/'+src+'.png';button.prepend(img);
 }
-garments.forEach((b,i)=>{b.hidden=true;addImage(b,['4-3_shirt_clean','4-4_blouse_clean','4-5_jeans_clean'][i]);});
+garments.forEach((button, index) => {
+  addImage(button, ['4-3_shirt_clean', '4-4_blouse_clean', '4-5_jeans_clean'][index]);
+});
 for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()){
   const detail=view('ecosystem:'+i),layer=detail.querySelector('.dim-screen + img');
   b.style.left=(percent(layer,'left')+percent(view('ecosystem').firstElementChild,'left')-percent(detail.firstElementChild,'left'))+'%';
@@ -308,7 +310,7 @@ function openWardrobe(){
   opened=true;
   setTimeout(()=>{
     instruction.hidden=false;
-    setTimeout(()=>{instruction.classList.add('dismissed');garments.forEach(b=>b.hidden=false);},MOTION.closetHint);
+    setTimeout(()=>instruction.classList.add('dismissed'),MOTION.closetHint);
   },MOTION.closetWait);
 }
 function moveFrom(el,source,duration){

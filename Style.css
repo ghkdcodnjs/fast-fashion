@@ -234,3 +234,25 @@ html, body { overscroll-behavior: none; }
 
 /* Apply the supplied Medium face across site text and form controls. */
 body { font-synthesis: none; }
+
+/* Match the selected regions in the 16:9 stage. Transparent PNGs define the glow outline. */
+#ecosystem [data-action="eco-0"] { left:36.25%!important; top:7.4%!important; width:28.2%!important; height:23.8%!important; }
+#ecosystem [data-action="eco-2"] { left:36.6%!important; top:52.8%!important; width:27%!important; height:40.8%!important; }
+#wardrobe [data-action="garment-0"] { left:31.65%!important; top:22.1%!important; width:8.2%!important; height:41.2%!important; }
+#wardrobe [data-action="garment-1"] { left:47.65%!important; top:24.3%!important; width:7.6%!important; height:43.2%!important; }
+#wardrobe [data-action="garment-2"] { left:59%!important; top:24%!important; width:11.2%!important; height:49.8%!important; }
+#wardrobe .garment-hit img {
+  animation: garment-glow 1.2s ease-in-out infinite alternate;
+}
+@keyframes garment-glow {
+  from { filter: drop-shadow(0 0 .25cqw #ff2929a0); }
+  to { filter: drop-shadow(0 0 .45cqw #ff2929) drop-shadow(0 0 1.05cqw #ff2929); }
+}
+#wardrobe .garment-hit:is(:hover,:focus-visible) img,
+#ecosystem :is([data-action="eco-0"],[data-action="eco-2"]):is(:hover,:focus-visible) img {
+  animation: none;
+  filter: drop-shadow(0 0 .55cqw #ff2929) drop-shadow(0 0 1.2cqw #ff2929);
+}
+@media (prefers-reduced-motion: reduce) {
+  #wardrobe .garment-hit img { animation:none; filter:drop-shadow(0 0 .45cqw #ff2929); }
+}
