@@ -80,8 +80,8 @@ function paintIntro(p) {
   if(satellite.naturalWidth){
     const ratio=Math.max(satellite.clientWidth/satellite.naturalWidth,satellite.clientHeight/satellite.naturalHeight);
     const anchor=parseFloat(getComputedStyle(satellite).objectPosition)/100;
-    alertSpot.style.left=(satellite.clientWidth*anchor+(.34-anchor)*satellite.naturalWidth*ratio)+'px';
-    alertSpot.style.top=(satellite.clientHeight/2-.30*satellite.naturalHeight*ratio)+'px';
+    alertSpot.style.left=(satellite.clientWidth*anchor+(.45-anchor)*satellite.naturalWidth*ratio)+'px';
+    alertSpot.style.top=(satellite.clientHeight/2-.14*satellite.naturalHeight*ratio)+'px';
   }
   // 각 글 상자는 사라진 뒤 짧은 빈 구간을 두고 다음 글이 나타납니다.
   const fades=[[null,[.50,.54]],[[.58,.62],[.66,.70]],[[.74,.78],[.82,.85]],[[.89,.92],[.94,.97]],[[.97,1],null]];
