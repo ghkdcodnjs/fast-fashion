@@ -1,14 +1,14 @@
 @font-face {
-  font-family: "Noto Sans KR";
-  src: url("fonts/Noto_Sans_KR/NotoSansKR-VariableFont_wght.ttf") format("truetype");
-  font-weight: 100 900;
+  font-family: "Paperlogy";
+  src: url("fonts/Paperlogy-5Medium.ttf") format("truetype");
+  font-weight: 500;
   font-display: swap;
 }
 
 /* 공통 무대 — 시안의 1920 × 1080 좌표를 너비에 비례해 축소 */
 * { box-sizing: border-box; }
 html { background: #141414; color-scheme: dark; }
-body { margin: 0; background: #141414; color: white; font-family: "Noto Sans KR", sans-serif; }
+body { margin: 0; background: #141414; color: white; font-family: "Paperlogy", sans-serif; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 2px solid white; outline-offset: 2px; }
@@ -133,7 +133,7 @@ html { scroll-behavior: smooth; }
 .receipt-caption { top:min(50svh,28.125cqw); height:0; }
 .receipt-caption .overlay-hint { pointer-events:auto; }
 .receipt-caption .dismissed { pointer-events:none; }
-.receipt-numbers output { font-family:"Noto Sans KR",sans-serif; }
+.receipt-numbers output { font-family:"Paperlogy",sans-serif; }
 #receipt:not([hidden]) .receipt-paper { animation:print-receipt .85s var(--ease); }
 @keyframes print-receipt { from{opacity:0; transform:translateY(22px) scale(.96)} }
 /* S6–S7 */
@@ -231,3 +231,6 @@ html, body { overscroll-behavior: none; }
 }
 .overlay-hint.scroll-hint.scroll-hint-visible:not(.dismissed) { pointer-events: auto; }
 .overlay-hint.scroll-hint.dismissed { opacity: 0; }
+
+/* Apply the supplied Medium face across site text and form controls. */
+body { font-synthesis: none; }
