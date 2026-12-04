@@ -93,19 +93,11 @@ function paintIntro(p) {
     el.style.transform='translateY('+m.rise*(1-enter)+'px)';
   });
 }
-const introViewport = intro.querySelector('.viewport');
-const questionViewport = chapters.question.querySelector('.viewport');
-if (!location.hash) history.scrollRestoration = 'manual';
-
 function updateScroll(){
-  const height = introViewport.clientHeight;
+  const height=intro.querySelector('.viewport').clientHeight;
   paintIntro(Math.max(0,Math.min(1,-intro.getBoundingClientRect().top/(intro.offsetHeight-height))));
   const section=chapters.question;
   const top=section.getBoundingClientRect().top;
-  // 사막 장면이 고정을 푼 뒤 페이드아웃하고, 옷장 질문이 이어서 페이드인합니다.
-  const position = top / height;
-  introViewport.style.opacity = reducedMotion.matches ? 1 : ease(position, .55, 1);
-  questionViewport.style.opacity = reducedMotion.matches ? 1 : 1 - ease(position, 0, .55);
   // 질문 장면을 벗어나 다시 올라오면 처음 선택지로 되돌립니다.
   if(top>innerHeight*.5){
     answer=null;section.classList.remove('answered');questionTo('question',0);return;
