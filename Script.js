@@ -89,11 +89,7 @@ function paintIntro(p) {
   });
 }
 const sceneTransitions = [
-  ['question', 'world'],
-  ['world', 'wardrobe'],
   ['wardrobe', 'purchases'],
-  ['purchases', 'ecosystem'],
-  ['ecosystem', 'solutions']
 ].map(pair => pair.map(id => ({
   section: chapters[id],
   viewport: chapters[id].querySelector('.viewport')
@@ -122,6 +118,61 @@ function paintSceneTransitions() {
   incoming.viewport.style.setProperty('--scene-reveal', ease(1 - top / height, 0, .5));
 }
 
+const snapScenes = ['world', 'wardrobe', 'ecosystem', 'solutions'].map(id => chapters[id]);
+const hintScenes = [['wardrobe','closet'], ['ecosystem','ecosystem'], ['solutions','solutions']]
+  .map(([id,name]) => ({
+    section: chapters[id], hint: view(name).querySelector('.overlay-hint'), arrival: null
+  }));
+hintScenes.forEach(({hint}) => hint?.classList.add('scroll-hint'));
+let snapActive = false;
+let previousScroll = scrollY;
+function snapTo(target) {
+  if (snapActive) return;
+  const start = scrollY;
+  const time = performance.now();
+  snapActive = true;
+  function move(now) {
+    const progress = reducedMotion.matches ? 1 : Math.min(1, (now - time) / 390);
+    scrollTo({top: start + (target-start) * ease(progress,0,1), behavior:'instant'});
+    if (progress < 1) requestAnimationFrame(move);
+    else {
+      previousScroll = scrollY;
+      snapActive = false;
+      updateScroll();
+    }
+  }
+  requestAnimationFrame(move);
+}
+
+function paintSnapScenes(height) {
+  const position = scrollY;
+  const forward = position > previousScroll;
+  if (!snapActive && forward) {
+    for (const scene of snapScenes) {
+      const top = scene.getBoundingClientRect().top;
+      if (top <= height * .75 && top + position - previousScroll > height * .75) {
+        snapTo(position + top);
+        break;
+      }
+    }
+  }
+  previousScroll = position;
+  for (const state of hintScenes) {
+    if (!state.hint) continue;
+    const top = state.section.getBoundingClientRect().top;
+    if (top > height * .2 || top < -height) state.arrival = null;
+    if (Math.abs(top) <= 3 && !snapActive && state.arrival === null) state.arrival = performance.now();
+    const ready = state.arrival !== null && performance.now() - state.arrival >= 2200;
+    const distance = -top / height;
+    const opacity = ready ? ease(distance,0,.19) * (1-ease(distance,.36,.63)) : 0;
+    state.hint.style.setProperty('--hint-scroll-opacity', opacity);
+    state.hint.classList.toggle('scroll-hint-visible', opacity > .1);
+    if (!ready && state.arrival !== null && distance > 0 && distance < .65 && !snapActive) {
+      scrollTo({top: position + top, behavior:'instant'});
+    }
+  }
+}
+
 function updateScroll(){
   const height = intro.querySelector('.viewport').clientHeight;
   const section = chapters.question;
@@ -141,11 +192,7 @@ function updateScroll(){
       introPassed = true;
       introTimer = undefined;
       viewport.style.opacity = 1;
-      viewport.animate([{opacity: 0}, {opacity: 1}], {
-        duration: reducedMotion.matches ? 0 : 280, easing: 'ease-in-out'
-      });
-      section.scrollIntoView({behavior:'instant', block:'start'});
-      updateScroll();
+      snapTo(scrollY + section.getBoundingClientRect().top);
     }, MOTION.introHold);
   }
   viewport.style.opacity = introPassed ? 1 : 0;
@@ -159,6 +206,7 @@ function updateScroll(){
     showView(section, 'question:' + [answer, 'unknown', 'discarded', 'explore'][step]);
   }
   paintSceneTransitions();
+  paintSnapScenes(height);
 }
 let queued=false;
 function schedule(){
@@ -320,7 +368,7 @@ function backTo(section){
   showView(section,baseViews[section.id]);
   moveFrom(target,source,MOTION.slide);
 }
-function activeHint(section){return [...section.querySelectorAll('.overlay-hint:not(.dismissed):not([hidden])')].find(el=>el.getClientRects().length);}
+function activeHint(section){return [...section.querySelectorAll('.overlay-hint:not(.dismissed):not([hidden])')].find(el=>el.getClientRects().length && (!el.matches('.scroll-hint') || el.classList.contains('scroll-hint-visible')));}
 document.addEventListener('click',event=>{
   const section=event.target.closest('section') || [...Object.values(chapters)].find(s=>{const b=s.getBoundingClientRect();return b.height&&event.clientY>=b.top&&event.clientY<b.bottom;});
   if(!section)return;
@@ -334,16 +382,7 @@ document.addEventListener('click',event=>{
     playQuestion(action);
   }else if(action==='map'){
     // 마지막 질문의 '예'는 다음 장면(세계지도)으로 부드럽게 넘어갑니다.
-    const enterMap = () => {
-      chapters.world.scrollIntoView({behavior:'instant',block:'start'});
-      updateScroll();
-    };
-    if (!reducedMotion.matches && document.startViewTransition) {
-      document.startViewTransition(enterMap);
-    } else {
-      enterMap();
-      animate(chapters.world.querySelector('.viewport'), [{opacity:0},{opacity:1}], 550);
-    }
+    snapTo(scrollY + chapters.world.getBoundingClientRect().top);
   }else if(action==='open')openWardrobe();
   else if(action.startsWith('garment-'))garmentDetails(action.slice(8),button);
   else if(action.startsWith('country-')){

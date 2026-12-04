@@ -218,3 +218,16 @@ html { scroll-behavior: smooth; }
 
 html, body { overscroll-behavior: none; }
 #question .viewport { background: #141414; }
+
+#wardrobe, #ecosystem, #solutions { min-height: 165svh; }
+#wardrobe > .viewport, #ecosystem > .viewport, #solutions > .viewport {
+  position: sticky;
+  top: 0;
+}
+.overlay-hint.scroll-hint {
+  opacity: var(--hint-scroll-opacity, 0);
+  pointer-events: none;
+  transition: none;
+}
+.overlay-hint.scroll-hint.scroll-hint-visible:not(.dismissed) { pointer-events: auto; }
+.overlay-hint.scroll-hint.dismissed { opacity: 0; }
