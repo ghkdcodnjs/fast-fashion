@@ -96,7 +96,7 @@
   }
   addEventListener('wheel', event => {
     const introEnd = intro.offsetTop + intro.offsetHeight - innerHeight, questionTop = question.offsetTop;
-    const atEnd = scrollY >= introEnd - innerHeight * 0.5 && scrollY < questionTop, atStart = Math.abs(scrollY - questionTop) < 80;
+    const atEnd = Math.abs(scrollY - introEnd) < 80, atStart = Math.abs(scrollY - questionTop) < 80;
     if (locked && (atEnd || atStart || (scrollY > introEnd && scrollY < questionTop))) { event.preventDefault(); return; }
     if (atEnd && event.deltaY > 0) { event.preventDefault(); jump(questionTop); }
     else if (atStart && event.deltaY < 0) { event.preventDefault(); jump(introEnd); }
