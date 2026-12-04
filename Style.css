@@ -200,3 +200,15 @@ html { scroll-behavior: smooth; }
 #question .viewport { position: sticky; z-index: 2; background: #141414; }
 #question .pill { transition-duration: .45s; transition-delay: 0s; }
 #question .pill:hover { transition-delay: 0s; background: #fff; color: #181818; box-shadow: 0 0 16px #ff2626; }
+
+/* 스크롤 중인 두 장면의 화면을 같은 높이에 고정해 교차 전환합니다. */
+.viewport.fade-outgoing, .viewport.fade-incoming {
+  position: relative !important;
+  translate: 0 var(--scene-offset);
+}
+.viewport.fade-outgoing { z-index: 2; }
+.viewport.fade-incoming {
+  z-index: 3;
+  background: #141414;
+  opacity: var(--scene-reveal);
+}

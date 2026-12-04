@@ -101,6 +101,40 @@ function paintIntro(p) {
     el.style.transform='translateY('+m.rise*(1-enter)+'px)';
   });
 }
+const sceneTransitions = [
+  ['question', 'world'],
+  ['world', 'wardrobe'],
+  ['wardrobe', 'purchases'],
+  ['purchases', 'ecosystem'],
+  ['ecosystem', 'solutions']
+].map(pair => pair.map(id => ({
+  section: chapters[id],
+  viewport: chapters[id].querySelector('.viewport')
+})));
+
+function paintSceneTransitions() {
+  let active;
+  for (const [outgoing, incoming] of sceneTransitions) {
+    for (const {viewport} of [outgoing, incoming]) {
+      viewport.classList.remove('fade-outgoing', 'fade-incoming');
+      viewport.style.removeProperty('--scene-offset');
+      viewport.style.removeProperty('--scene-reveal');
+    }
+    if (outgoing.section.hidden) continue;
+    const top = incoming.section.getBoundingClientRect().top;
+    const height = incoming.viewport.clientHeight;
+    if (top > 0 && top < height) active = {outgoing, incoming, top, height};
+  }
+  if (!active || reducedMotion.matches) return;
+  const {outgoing, incoming, top, height} = active;
+  const outgoingTop = outgoing.viewport.getBoundingClientRect().top;
+  outgoing.viewport.classList.add('fade-outgoing');
+  outgoing.viewport.style.setProperty('--scene-offset', -outgoingTop + 'px');
+  incoming.viewport.classList.add('fade-incoming');
+  incoming.viewport.style.setProperty('--scene-offset', -top + 'px');
+  incoming.viewport.style.setProperty('--scene-reveal', ease(1 - top / height, 0, 1));
+}
+
 function updateScroll(){
   const height=intro.querySelector('.viewport').clientHeight;
   const progress = Math.max(0, Math.min(1, -intro.getBoundingClientRect().top / (intro.offsetHeight - height)));
@@ -112,6 +146,7 @@ function updateScroll(){
   viewport.style.opacity = reveal;
   viewport.style.transform = reveal > 0 && top > 0 ? 'translateY(' + -top + 'px)' : '';
   viewport.inert = reveal < .99;
+  paintSceneTransitions();
   if (answer && top > height * .5) {
     questionRun++;
     answer = null;
