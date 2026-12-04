@@ -91,8 +91,8 @@
   let locked = false;
   function jump(top) {
     locked = true;
-    scrollTo({ top, behavior: 'instant' });
-    setTimeout(() => { locked = false; }, 450);
+    scrollTo({ top, behavior: 'smooth' });
+    setTimeout(() => { locked = false; }, 1100);
   }
   addEventListener('wheel', event => {
     const introEnd = intro.offsetTop + intro.offsetHeight - innerHeight, questionTop = question.offsetTop;
