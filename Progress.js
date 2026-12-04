@@ -91,12 +91,12 @@
   let locked = false;
   function jump(top) {
     locked = true;
-    scrollTo({ top, behavior: 'smooth' });
-    setTimeout(() => { locked = false; }, 1100);
+    scrollTo({ top, behavior: 'instant' });
+    setTimeout(() => { locked = false; }, 450);
   }
   addEventListener('wheel', event => {
     const introEnd = intro.offsetTop + intro.offsetHeight - innerHeight, questionTop = question.offsetTop;
-    const atEnd = Math.abs(scrollY - introEnd) < 80, atStart = Math.abs(scrollY - questionTop) < 80;
+    const atEnd = scrollY >= introEnd - innerHeight * 0.5 && scrollY < questionTop, atStart = Math.abs(scrollY - questionTop) < 80;
     if (locked && (atEnd || atStart || (scrollY > introEnd && scrollY < questionTop))) { event.preventDefault(); return; }
     if (atEnd && event.deltaY > 0) { event.preventDefault(); jump(questionTop); }
     else if (atStart && event.deltaY < 0) { event.preventDefault(); jump(introEnd); }
