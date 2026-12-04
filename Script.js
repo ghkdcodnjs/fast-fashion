@@ -16,7 +16,7 @@ const ease = (value,start,end) => {
 function animate(element,frames,duration,delay=0) {
   if (!reducedMotion.matches) element.animate(frames,{duration,delay,easing:'cubic-bezier(.45,0,.25,1)',fill:'backwards'});
 }
-function showView(section, name) {
+function showView(section, name, fade = section !== chapters.world) {
   const current = section.querySelector('.frame:not([hidden])');
   const next = section.querySelector('[data-view="' + name + '"]');
   if (!next || next === current) return;
@@ -24,7 +24,7 @@ function showView(section, name) {
   current.getAnimations().forEach(a => a.cancel());
   current.hidden = true;
   next.hidden = false;
-  animate(next, [{opacity: 0}, {opacity: 1}], 800);
+  if (fade) animate(next, [{opacity: 0}, {opacity: 1}], 800);
   if (hadFocus) {
     next.tabIndex = -1;
     next.focus({preventScroll: true});
@@ -33,13 +33,19 @@ function showView(section, name) {
 // 선택한 응답에 이어 스크롤 위치에 맞춰 다음 문장을 표시합니다.
 let answer;
 let introTimer;
-let introFade;
 let introPassed = scrollY > chapters.question.offsetTop;
+let responseTimer;
 function playQuestion(action) {
   if (answer) return;
   answer = action === 'yes' ? 'no' : 'yes';
-  chapters.question.classList.add('answered');
-  updateScroll();
+  const sequence = [answer, 'unknown', 'discarded', 'explore'];
+  let index = 0;
+  const next = () => {
+    showView(chapters.question, 'question:' + sequence[index++], false);
+    if (index < sequence.length) responseTimer = setTimeout(next, 1500);
+    else responseTimer = undefined;
+  };
+  next();
 }
 
 const intro = chapters.intro;
@@ -70,12 +76,12 @@ function paintIntro(p) {
   ground.style.opacity=landscape;
   const first=ease(opening,m.photoEnd,1), swap=ease(p,...m.satelliteSwap);
   const exit=ease(p,...m.satelliteExit), second=ease(p,...m.groundSwap), last=ease(p,...m.lastCaption);
-  alertSpot.style.opacity=swap*(1-landscape);
+  alertSpot.style.opacity=photo*(1-landscape);
   // 위성 원본 좌표를 cover 배율로 환산해 세로 화면에서도 표시점을 사진에 고정합니다.
   if(satellite.naturalWidth){
     const ratio=Math.max(satellite.clientWidth/satellite.naturalWidth,satellite.clientHeight/satellite.naturalHeight);
     const anchor=parseFloat(getComputedStyle(satellite).objectPosition)/100;
-    alertSpot.style.width=(.21*satellite.naturalWidth*ratio)+'px';
+    alertSpot.style.width=(.273*satellite.naturalWidth*ratio)+'px';
     alertSpot.style.left=(satellite.clientWidth*anchor+(.434-anchor)*satellite.naturalWidth*ratio)+'px';
     alertSpot.style.top=(satellite.clientHeight/2-.125*satellite.naturalHeight*ratio)+'px';
   }
@@ -155,41 +161,34 @@ function updateScroll(){
   if (progress < .985) {
     clearTimeout(introTimer);
     introTimer = undefined;
-    introFade?.cancel();
-    introFade = undefined;
     introPassed = false;
   }
   if (!introPassed && progress >= .999) {
     if (top < 1) scrollTo({top: scrollY + top - 1, behavior: 'instant'});
-    if (!introTimer && !introFade) introTimer = setTimeout(async () => {
+    if (!introTimer) introTimer = setTimeout(async () => {
       introTimer = undefined;
-      const duration = reducedMotion.matches ? 0 : 380;
-      const fade = intro.querySelector('.viewport').animate([{opacity:1},{opacity:0}], {
-        duration, easing:'ease-in-out', fill:'forwards'
-      });
-      introFade = fade;
-      await fade.finished.catch(() => {});
-      if (introFade !== fade) return;
-      await new Promise(resolve => setTimeout(resolve, 180));
-      if (introFade !== fade) return;
       introPassed = true;
-      section.scrollIntoView({behavior:'instant',block:'start'});
-      previousScroll = scrollY;
-      fade.cancel();
-      introFade = undefined;
-      updateScroll();
-      animate(viewport, [{opacity:0},{opacity:1}], duration);
+      snapTo(scrollY + section.getBoundingClientRect().top);
     }, MOTION.introHold);
   }
   viewport.style.opacity = introPassed ? 1 : 0;
   viewport.inert = !introPassed;
+  const choices = view('question').querySelectorAll('button');
+  const reveal = ease(-top / height, .04, .20);
+  choices.forEach(button => {
+    button.style.opacity = reveal;
+    button.inert = reveal < .98;
+  });
   if (answer && top > height * .5) {
+    clearTimeout(responseTimer);
+    responseTimer = undefined;
     answer = undefined;
-    section.classList.remove('answered');
-    showView(section, 'question');
-  } else if (answer) {
-    const step = Math.max(0, Math.min(3, Math.floor(-top / height + .001)));
-    showView(section, 'question:' + [answer, 'unknown', 'discarded', 'explore'][step]);
+    showView(section, 'question', false);
+  }
+  if (responseTimer && top < -height * .23 && !snapActive) {
+    scrollTo({top: scrollY + top + height * .23, behavior:'instant'});
+    previousScroll = scrollY;
+    return;
   }
   paintSnapScenes(height);
 }
@@ -280,8 +279,19 @@ for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutio
   const py=Math.min(Math.max(y,percent(box,'top')),percent(box,'top')+percent(box,'height'));
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'line');
   svg.classList.add('map-connector');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
-  for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
+  for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','stroke-width':3,'vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
   svg.append(line);frame.insertBefore(svg,group);
+  const rowStep = percent(labels[2],'top') - percent(labels[0],'top');
+  const padding = percent(labels[0],'left') - percent(box,'left');
+  box.style.height = (percent(box,'height') + rowStep * 2) + '%';
+  labels.forEach((label, index) => {
+    label.style.top = (percent(label,'top') + Math.floor(index/2) * rowStep) + '%';
+    if (index % 2) {
+      label.style.left = (percent(label,'left') - 2.1) + '%';
+      label.style.maxWidth = (percent(box,'left') + percent(box,'width') - padding - percent(label,'left')) + '%';
+      label.classList.add('map-value');
+    }
+  });
   const divider=document.createElement('i');divider.className='map-divider';
   divider.style.left=(percent(labels[1],'left')-1.6)+'%';divider.style.top=labels[0].style.top;
   divider.style.height=(percent(labels[4],'top')-percent(labels[0],'top')+1.8)+'%';group.append(divider);
@@ -355,6 +365,20 @@ function backTo(section){
   showView(section,baseViews[section.id]);
   moveFrom(target,source,MOTION.slide);
 }
+async function closeMap() {
+  const section = chapters.world;
+  const current = section.querySelector('.frame:not([hidden])');
+  if (current.dataset.view === 'map') return;
+  const world = current.querySelector('.map-world');
+  current.querySelectorAll('.panel-content,.map-connector').forEach(el => el.style.visibility = 'hidden');
+  if (!reducedMotion.matches) {
+    const zoom = world.animate([{transform:getComputedStyle(world).transform},{transform:'none'}],
+      {duration:600,easing:'ease-in-out',fill:'forwards'});
+    await zoom.finished.catch(() => {});
+    if (zoom.playState !== 'finished' || current.hidden) return;
+  }
+  showView(section,'map');
+}
 function activeHint(section){return [...section.querySelectorAll('.overlay-hint:not(.dismissed):not([hidden])')].find(el=>el.getClientRects().length && (!el.matches('.scroll-hint') || el.classList.contains('scroll-hint-visible')));}
 document.addEventListener('click',event=>{
   const section=event.target.closest('section') || [...Object.values(chapters)].find(s=>{const b=s.getBoundingClientRect();return b.height&&event.clientY>=b.top&&event.clientY<b.bottom;});
@@ -382,7 +406,8 @@ document.addEventListener('click',event=>{
   else if(action.startsWith('role-'))openDetail(section,'solutions',action.slice(5));
   else if(section.id in baseViews && !button){
     const current=section.querySelector('.frame:not([hidden])');
-    if(current.dataset.view.includes(':') && current!==openCloset)showView(section,baseViews[section.id]);
+    if(section === chapters.world) closeMap();
+    else if(current.dataset.view.includes(':') && current!==openCloset)showView(section,baseViews[section.id]);
   }
 });
 document.addEventListener('keydown',event=>{
@@ -391,6 +416,7 @@ document.addEventListener('keydown',event=>{
   if(!section)return;
   const hint=activeHint(section);
   if(hint)dismissHint(hint);
+  else if(section === chapters.world) closeMap();
   else if(section.id in baseViews && (section!==chapters.wardrobe||opened))showView(section,baseViews[section.id]);
 });
 function fillReceipt(counts) {

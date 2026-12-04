@@ -38,7 +38,7 @@ html { scroll-behavior: smooth; }
 .desert-focus { background: radial-gradient(ellipse, #fa343b3d, transparent 68%); }
 
 /* 옷장 질문과 지도 */
-.question-story { height: 100svh; }
+.question-story { height: 138svh; }
 .question-story.answered { height: 500svh; }
 .map-pin { z-index: 1; border-radius: 50%; }
 .map-pin::after { content: ""; position: absolute; inset: 31%; background: white; border: .14cqw solid #f43839; border-radius: 50%; box-shadow: 0 0 .7cqw .19cqw #ef1717; }
@@ -110,7 +110,7 @@ html { scroll-behavior: smooth; }
 .earth-layout { position:absolute; width:min(100%,177.7778svh); aspect-ratio:16/9; left:50%; top:50%; transform:translate(-50%,-50%); }
 .earth { position:absolute; left:30.4688%; top:22.2222%; width:39.5312%; height:65%; }
 .earth-caption,.desert-caption { position:absolute; margin:0; text-align:center; font-weight:650; }
-.earth-caption { left:5%; right:5%; top:15%; transform:translateY(-50%); font-size:clamp(13px,1.65vw,22px); }
+.earth-caption { left:5%; right:5%; top:15%; transform:translateY(-50%); font-size:clamp(16px,2.2vw,32px); }
 .desert { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
 .desert-caption { right:6.8%; bottom:15%; width:min(37%,550px); padding:1.5% 2%; background:#262626ec; border:1px solid #666; font-size:clamp(14px,1.65vw,25px); line-height:1.5; word-break:keep-all; opacity:0; }
 @media(max-width:650px){ .desert-caption { width:84%; right:8%; padding:16px; } }
@@ -176,7 +176,7 @@ html { scroll-behavior: smooth; }
   position: absolute;
   left: 43.4%;
   top: 37.5%;
-  width: 27vw;
+  width: 35.1vw;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -188,7 +188,7 @@ html { scroll-behavior: smooth; }
   box-sizing: border-box;
   border: clamp(12px, 1.95vmin, 24px) solid #ff2626;
   border-radius: 50%;
-  box-shadow: 0 0 12px #ff2626a0;
+  box-shadow: 0 0 16px #ff2626e0, 0 0 38px 10px #ff262680, inset 0 0 15px #ff262680;
   animation: atacama-alert 333ms ease-in-out infinite alternate;
 }
 @keyframes atacama-alert {
@@ -256,3 +256,7 @@ body { font-synthesis: none; }
 @media (prefers-reduced-motion: reduce) {
   #wardrobe .garment-hit img { animation:none; filter:drop-shadow(0 0 .45cqw #ff2929); }
 }
+
+#world .map-divider { z-index: 5; width: max(1px, .14cqw); background: #fff; }
+#world .map-value { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+#world .map-pin::after { border-width: .42cqw; box-sizing:border-box; }
