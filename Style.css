@@ -212,3 +212,6 @@ html { scroll-behavior: smooth; }
   background: #141414;
   opacity: var(--scene-reveal);
 }
+
+[data-view="question:explore"] .pill { transition-duration: .35s; transition-delay: 0s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .55s; }

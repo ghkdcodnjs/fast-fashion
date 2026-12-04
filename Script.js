@@ -178,17 +178,43 @@ function preparePanel(frame){
 }
 const percent=(el,key)=>parseFloat(el.style[key]);
 for(const frame of chapters.world.querySelectorAll('.frame')){
-  const parts=[...frame.children].filter(el=>el.matches('.artwork,.map-pin'));
+  const parts=[...frame.children].filter(el=>el.matches('img[src*="worldmap"],.map-pin'));
   if(!parts.length)continue;
   const wrap=document.createElement('div');wrap.className='map-world';
   parts[0].before(wrap);wrap.append(...parts);
 }
-function zoomMap(frame,pin){
-  const world=frame.querySelector('.map-world');
-  const x=percent(pin,'left')+percent(pin,'width')/2,y=percent(pin,'top')+percent(pin,'height')/2;
-  world.getAnimations().forEach(a=>a.cancel());
-  world.style.transformOrigin=x+'% '+y+'%';
-  if(!reducedMotion.matches)world.animate([{transform:'scale(1)'},{transform:'scale(2.4)'}],{duration:1400,easing:'cubic-bezier(.45,0,.25,1)',fill:'forwards'});
+async function zoomMap(frame, pin) {
+  const world = frame.querySelector('.map-world');
+  const detail = frame.querySelector('.panel-content');
+  const connector = frame.querySelector('.map-connector');
+  const panel = detail.querySelector('.panel');
+  const x = percent(pin, 'left') + percent(pin, 'width') / 2;
+  const y = percent(pin, 'top') + percent(pin, 'height') / 2;
+  const panelWidth = percent(panel, 'width');
+  const panelLeft = x < 50 ? 44 : 5;
+  const targetX = x < 50 ? 31 : 69;
+  const targetY = 50;
+  detail.style.translate = (panelLeft - percent(panel, 'left')) + '% 0';
+  const line = connector.querySelector('line');
+  line.setAttribute('x1', targetX);
+  line.setAttribute('y1', targetY);
+  line.setAttribute('x2', x < 50 ? panelLeft : panelLeft + panelWidth);
+  line.setAttribute('y2', Math.max(percent(panel, 'top'), Math.min(targetY, percent(panel, 'top') + percent(panel, 'height'))));
+  world.getAnimations().forEach(animation => animation.cancel());
+  world.style.transformOrigin = x + '% ' + y + '%';
+  const transform = 'translate(' + (targetX-x) + '%,' + (targetY-y) + '%) scale(2.4)';
+  const overlay = [detail, connector];
+  overlay.forEach(el => el.style.visibility = 'hidden');
+  world.style.transform = transform;
+  if (!reducedMotion.matches) {
+    const zoom = world.animate([{transform:'none'}, {transform}], {duration:1400,easing:'cubic-bezier(.45,0,.25,1)'});
+    await zoom.finished.catch(() => {});
+    if (zoom.playState !== 'finished' || frame.hidden) return;
+  }
+  overlay.forEach(el => {
+    el.style.visibility = '';
+    animate(el, [{opacity:0},{opacity:1}], 550);
+  });
 }
 function dismissHint(hint){
   hint.classList.add('dismissed');
@@ -302,7 +328,16 @@ document.addEventListener('click',event=>{
     playQuestion(action);
   }else if(action==='map'){
     // 마지막 질문의 '예'는 다음 장면(세계지도)으로 부드럽게 넘어갑니다.
-    scrollTo({top:chapters.world.getBoundingClientRect().top+scrollY,behavior:'smooth'});
+    const enterMap = () => {
+      chapters.world.scrollIntoView({behavior:'instant',block:'start'});
+      updateScroll();
+    };
+    if (!reducedMotion.matches && document.startViewTransition) {
+      document.startViewTransition(enterMap);
+    } else {
+      enterMap();
+      animate(chapters.world.querySelector('.viewport'), [{opacity:0},{opacity:1}], 550);
+    }
   }else if(action==='open')openWardrobe();
   else if(action.startsWith('garment-'))garmentDetails(action.slice(8),button);
   else if(action.startsWith('country-')){
