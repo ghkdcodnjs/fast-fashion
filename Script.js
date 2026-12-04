@@ -3,7 +3,7 @@ const MOTION = {
   chile: { x: .594, y: .575 }, zoom: 3, zoomStart: .55, zoomEnd: .78, photoEnd: .92, rise: 24,
   introEnd: .44, satelliteSwap: [.51,.59], satelliteExit: [.65,.69],
   groundFade: [.69,.78], groundSwap: [.83,.88], lastCaption: [.93,.98],
-  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, introHold: 650, hintAuto: 5000,
+  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, introHold: 2000, hintAuto: 5000,
   loadingTick: 380, loadingCycles: 3
 };
 const chapters = Object.fromEntries([...document.querySelectorAll('main > section')].map(section => [section.id, section]));
@@ -33,6 +33,7 @@ function showView(section, name) {
 // 선택한 응답에 이어 스크롤 위치에 맞춰 다음 문장을 표시합니다.
 let answer;
 let introTimer;
+let introFade;
 let introPassed = scrollY > chapters.question.offsetTop;
 function playQuestion(action) {
   if (answer) return;
@@ -88,37 +89,7 @@ function paintIntro(p) {
     el.style.transform='translateY('+m.rise*(1-enter)+'px)';
   });
 }
-const sceneTransitions = [
-  ['wardrobe', 'purchases'],
-].map(pair => pair.map(id => ({
-  section: chapters[id],
-  viewport: chapters[id].querySelector('.viewport')
-})));
-
-function paintSceneTransitions() {
-  let active;
-  for (const [outgoing, incoming] of sceneTransitions) {
-    for (const {viewport} of [outgoing, incoming]) {
-      viewport.classList.remove('fade-outgoing', 'fade-incoming');
-      viewport.style.removeProperty('--scene-offset');
-      viewport.style.removeProperty('--scene-reveal');
-    }
-    if (outgoing.section.hidden) continue;
-    const top = incoming.section.getBoundingClientRect().top;
-    const height = incoming.viewport.clientHeight;
-    if (top > 0 && top < height) active = {outgoing, incoming, top, height};
-  }
-  if (!active || reducedMotion.matches) return;
-  const {outgoing, incoming, top, height} = active;
-  const outgoingTop = outgoing.section.getBoundingClientRect().bottom - height;
-  outgoing.viewport.classList.add('fade-outgoing');
-  outgoing.viewport.style.setProperty('--scene-offset', -outgoingTop + 'px');
-  incoming.viewport.classList.add('fade-incoming');
-  incoming.viewport.style.setProperty('--scene-offset', -top + 'px');
-  incoming.viewport.style.setProperty('--scene-reveal', ease(1 - top / height, 0, .5));
-}
-
-const snapScenes = ['world', 'wardrobe', 'ecosystem', 'solutions'].map(id => chapters[id]);
+const snapScenes = ['world', 'wardrobe', 'purchases', 'ecosystem', 'solutions'].map(id => chapters[id]);
 const hintScenes = [['wardrobe','closet'], ['ecosystem','ecosystem'], ['solutions','solutions']]
   .map(([id,name]) => ({
     section: chapters[id], hint: view(name).querySelector('.overlay-hint'), arrival: null
@@ -184,15 +155,30 @@ function updateScroll(){
   if (progress < .985) {
     clearTimeout(introTimer);
     introTimer = undefined;
+    introFade?.cancel();
+    introFade = undefined;
     introPassed = false;
   }
   if (!introPassed && progress >= .999) {
     if (top < 1) scrollTo({top: scrollY + top - 1, behavior: 'instant'});
-    introTimer ??= setTimeout(() => {
-      introPassed = true;
+    if (!introTimer && !introFade) introTimer = setTimeout(async () => {
       introTimer = undefined;
-      viewport.style.opacity = 1;
-      snapTo(scrollY + section.getBoundingClientRect().top);
+      const duration = reducedMotion.matches ? 0 : 380;
+      const fade = intro.querySelector('.viewport').animate([{opacity:1},{opacity:0}], {
+        duration, easing:'ease-in-out', fill:'forwards'
+      });
+      introFade = fade;
+      await fade.finished.catch(() => {});
+      if (introFade !== fade) return;
+      await new Promise(resolve => setTimeout(resolve, 180));
+      if (introFade !== fade) return;
+      introPassed = true;
+      section.scrollIntoView({behavior:'instant',block:'start'});
+      previousScroll = scrollY;
+      fade.cancel();
+      introFade = undefined;
+      updateScroll();
+      animate(viewport, [{opacity:0},{opacity:1}], duration);
     }, MOTION.introHold);
   }
   viewport.style.opacity = introPassed ? 1 : 0;
@@ -205,7 +191,6 @@ function updateScroll(){
     const step = Math.max(0, Math.min(3, Math.floor(-top / height + .001)));
     showView(section, 'question:' + [answer, 'unknown', 'discarded', 'explore'][step]);
   }
-  paintSceneTransitions();
   paintSnapScenes(height);
 }
 let queued=false;

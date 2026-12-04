@@ -110,7 +110,7 @@ html { scroll-behavior: smooth; }
 .earth-layout { position:absolute; width:min(100%,177.7778svh); aspect-ratio:16/9; left:50%; top:50%; transform:translate(-50%,-50%); }
 .earth { position:absolute; left:30.4688%; top:22.2222%; width:39.5312%; height:65%; }
 .earth-caption,.desert-caption { position:absolute; margin:0; text-align:center; font-weight:650; }
-.earth-caption { left:5%; right:5%; bottom:calc(50% + min(18vw,32svh,230px)); font-size:clamp(13px,1.65vw,22px); }
+.earth-caption { left:5%; right:5%; top:15%; transform:translateY(-50%); font-size:clamp(13px,1.65vw,22px); }
 .desert { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
 .desert-caption { right:6.8%; bottom:15%; width:min(37%,550px); padding:1.5% 2%; background:#262626ec; border:1px solid #666; font-size:clamp(14px,1.65vw,25px); line-height:1.5; word-break:keep-all; opacity:0; }
 @media(max-width:650px){ .desert-caption { width:84%; right:8%; padding:16px; } }
