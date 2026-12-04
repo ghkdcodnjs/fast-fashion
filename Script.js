@@ -24,6 +24,7 @@ function showView(section, name, fade = section !== chapters.world) {
   current.getAnimations().forEach(a => a.cancel());
   current.hidden = true;
   next.hidden = false;
+  updateHints();
   if (fade) animate(next, [{opacity: 0}, {opacity: 1}], 800);
   if (hadFocus) {
     next.tabIndex = -1;
@@ -96,11 +97,28 @@ function paintIntro(p) {
   });
 }
 const snapScenes = ['world', 'wardrobe', 'purchases', 'ecosystem', 'solutions'].map(id => chapters[id]);
-const hintScenes = [['wardrobe','closet'], ['ecosystem','ecosystem'], ['solutions','solutions']]
-  .map(([id,name]) => ({
-    section: chapters[id], hint: view(name).querySelector('.overlay-hint'), arrival: null
-  }));
-hintScenes.forEach(({hint}) => hint?.classList.add('scroll-hint'));
+const hintTimers = new Map();
+document.querySelectorAll('.overlay-hint').forEach(hint => hint.classList.add('timed-hint'));
+function updateHints() {
+  for (const hint of document.querySelectorAll('.timed-hint:not(.dismissed):not(.hint-visible)')) {
+    const scene = hint.closest('.viewport, section');
+    const frame = hint.closest('.frame');
+    const rect = scene.getBoundingClientRect();
+    const visible = !frame?.hidden && rect.height > 0 &&
+      Math.min(rect.bottom, innerHeight) - Math.max(rect.top,0) >= innerHeight * .65;
+    if (!visible) {
+      clearTimeout(hintTimers.get(hint));
+      hintTimers.delete(hint);
+    } else if (!hintTimers.has(hint)) {
+      hintTimers.set(hint, setTimeout(() => {
+        hintTimers.delete(hint);
+        const bounds = scene.getBoundingClientRect();
+        if (!frame?.hidden && Math.min(bounds.bottom,innerHeight)-Math.max(bounds.top,0) >= innerHeight*.65)
+          hint.classList.add('hint-visible');
+      }, 1500));
+    }
+  }
+}
 let snapActive = false;
 let previousScroll = scrollY;
 function snapTo(target) {
@@ -134,20 +152,7 @@ function paintSnapScenes(height) {
     }
   }
   previousScroll = position;
-  for (const state of hintScenes) {
-    if (!state.hint) continue;
-    const top = state.section.getBoundingClientRect().top;
-    if (top > height * .2 || top < -height) state.arrival = null;
-    if (Math.abs(top) <= 3 && !snapActive && state.arrival === null) state.arrival = performance.now();
-    const ready = state.arrival !== null && performance.now() - state.arrival >= 2200;
-    const distance = -top / height;
-    const opacity = ready ? ease(distance,0,.19) * (1-ease(distance,.36,.63)) : 0;
-    state.hint.style.setProperty('--hint-scroll-opacity', opacity);
-    state.hint.classList.toggle('scroll-hint-visible', opacity > .1);
-    if (!ready && state.arrival !== null && distance > 0 && distance < .65 && !snapActive) {
-      scrollTo({top: position + top, behavior:'instant'});
-    }
-  }
+
 }
 
 function updateScroll(){
@@ -191,6 +196,7 @@ function updateScroll(){
     return;
   }
   paintSnapScenes(height);
+  updateHints();
 }
 let queued=false;
 function schedule(){
@@ -259,16 +265,6 @@ function dismissHint(hint){
   const frame=hint.closest('.frame');
   if(frame&&frame.dataset.view==='map')frame.classList.add('pins-on');
 }
-// 세계지도 안내 문구는 잠시 뒤 스스로 사라지고, 빨간 점이 그때 나타납니다.
-const worldHint=chapters.world.querySelector('[data-view="map"] .overlay-hint');
-if(worldHint){
-  const watch=new IntersectionObserver(entries=>{
-    if(!entries[0].isIntersecting)return;
-    watch.disconnect();
-    setTimeout(()=>dismissHint(worldHint),MOTION.hintAuto);
-  },{threshold:.6});
-  watch.observe(chapters.world);
-}
 for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutions .frame:has(.panel),#ecosystem .frame:has(.panel)')){
   const group=preparePanel(frame);
   if(!frame.closest('#world'))continue;
@@ -298,8 +294,6 @@ for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutio
 }
 
 const openCloset=view('closet:open');
-const instruction=openCloset.querySelector('.overlay-hint');
-instruction.hidden=true;
 const garments=[...openCloset.querySelectorAll('.garment-hit')];
 function addImage(button,src){
   const img=new Image();img.alt='';img.src='images/'+src+'.png';button.prepend(img);
@@ -315,25 +309,50 @@ for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()
 }
 let opened=false;
 function openWardrobe(){
-  showView(chapters.wardrobe,'closet:open');
-  if(opened)return;
+  showView(chapters.wardrobe,'closet:open',false);
   opened=true;
-  setTimeout(()=>{
-    instruction.hidden=false;
-    setTimeout(()=>instruction.classList.add('dismissed'),MOTION.closetHint);
-  },MOTION.closetWait);
+  updateHints();
 }
 function moveFrom(el,source,duration){
   const end=el.getBoundingClientRect();
   const dx=source.left+source.width/2-end.left-end.width/2,dy=source.top+source.height/2-end.top-end.height/2;
   animate(el,[{transform:'translate('+dx+'px,'+dy+'px) scale('+source.width/end.width+','+source.height/end.height+')'},{transform:'none'}],duration);
 }
+for (const frame of chapters.wardrobe.querySelectorAll('[data-view$="-time"]')) {
+  frame.querySelectorAll('.copy').forEach(label => {
+    if (parseFloat(label.style.left) >= 77) label.classList.add('duration-value');
+  });
+  const rules = [...frame.querySelectorAll('.rule')];
+  rules.forEach((rule,index) => {
+    const previous = rules[index-1];
+    if (index === rules.length-1 || (previous && Math.abs(parseFloat(rule.style.top)-parseFloat(previous.style.top)) < .5)) rule.remove();
+  });
+}
+for (const frame of chapters.wardrobe.querySelectorAll('[data-view^="closet:"]:has(img[src$="4-water2.png"])')) {
+  const bottleGroup = frame.querySelector('img[src$="4-water2.png"]');
+  const block = frame.querySelectorAll('img[src$="4-water3.png"]')[1];
+  const x = percent(bottleGroup,'left') + percent(bottleGroup,'width');
+  const blockX = percent(block,'left')+percent(block,'width')/2;
+  const blockY = percent(block,'top');
+  const marks = [
+    ['box',x-.8,32.5,.8,4.2], ['line',x,34.6,5.2,0],
+    ['box',percent(block,'left'),blockY,percent(block,'width'),percent(block,'height')],
+    ['line',blockX,48,0,blockY-48]
+  ];
+  marks.forEach(([kind,left,top,width,height]) => {
+    const mark = document.createElement('div');
+    mark.className = 'placed water-mark water-mark-'+kind;
+    mark.setAttribute('aria-hidden','true');
+    Object.assign(mark.style,{left:left+'%',top:top+'%',width:width+'%',height:height+'%'});
+    frame.append(mark);
+  });
+}
 function garmentDetails(key,button){
   const start=button.getBoundingClientRect();
   const frame=view('closet:'+key);
-  showView(chapters.wardrobe,frame.dataset.view);
-  if(key.endsWith('-time'))return;
-  if(button.matches('.garment-hit'))moveFrom(frame.querySelector('.outline + img'),start,MOTION.slide);
+  showView(chapters.wardrobe,frame.dataset.view,false);
+  if (!button.matches('.garment-hit')) return;
+  moveFrom(frame.querySelector('.outline + img'),start,MOTION.slide);
   const groups=['img[src$="water1.png"]','.size-28:first-of-type','img[src$="water2.png"]','.size-28','img[src$="water3.png"]','.size-36','.size-36 span'];
   const labels=frame.querySelectorAll('.size-28');
   groups.forEach((selector,i)=>{
@@ -379,7 +398,7 @@ async function closeMap() {
   }
   showView(section,'map');
 }
-function activeHint(section){return [...section.querySelectorAll('.overlay-hint:not(.dismissed):not([hidden])')].find(el=>el.getClientRects().length && (!el.matches('.scroll-hint') || el.classList.contains('scroll-hint-visible')));}
+function activeHint(section){return [...section.querySelectorAll('.overlay-hint:not(.dismissed):not([hidden])')].find(el=>el.getClientRects().length && el.classList.contains('hint-visible'));}
 document.addEventListener('click',event=>{
   const section=event.target.closest('section') || [...Object.values(chapters)].find(s=>{const b=s.getBoundingClientRect();return b.height&&event.clientY>=b.top&&event.clientY<b.bottom;});
   if(!section)return;

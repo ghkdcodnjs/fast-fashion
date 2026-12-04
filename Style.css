@@ -98,7 +98,7 @@ html { scroll-behavior: smooth; }
 /* 공통 안내문 및 모션 설정 */
 :root { --ease: cubic-bezier(.45,0,.25,1); --panel-time: 1050ms; --hover-delay: 2s; }
 .overlay-hint { position:absolute; inset:50% 0 auto; transform:translateY(-50%); height:var(--hint-height,88px); z-index:8!important; display:grid; place-items:center; padding:0 5%; background:#262626f2; border:1px solid #555; pointer-events:auto; transition:opacity .55s var(--ease); }
-.overlay-hint p { margin:0; max-width:72ch; text-align:center; font-size:clamp(12px,1.25cqw,17px); line-height:1.55; word-break:keep-all; }
+.overlay-hint p { margin:0; max-width:72ch; text-align:center; font-size:clamp(15px,1.5625cqw,21.25px); line-height:1.55; word-break:keep-all; }
 .overlay-hint.dismissed { opacity:0; pointer-events:none; }
 .map-pin::after,.role-hit + img,#solutions .artwork,#ecosystem .artwork,#wardrobe .artwork,.eco-hit span { transition:opacity .7s var(--ease),filter .7s var(--ease),transform .7s var(--ease); }
 
@@ -260,3 +260,20 @@ body { font-synthesis: none; }
 #world .map-divider { z-index: 5; width: max(1px, .14cqw); background: #fff; }
 #world .map-value { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
 #world .map-pin::after { border-width: .42cqw; box-sizing:border-box; }
+
+.timed-hint { opacity:0; visibility:hidden; pointer-events:none; transition:opacity .3s, visibility .3s; }
+.timed-hint.hint-visible:not(.dismissed) { opacity:1; visibility:visible; pointer-events:auto; }
+.frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint) {
+  filter: brightness(.5);
+}
+[data-action="garment-0"].garment-hit { translate:10px 20px; scale:1.1; }
+[data-action="garment-1"].garment-hit { translate:0 5px; scale:.95; }
+[data-action="garment-2"].garment-hit { translate:-5px 3px; scale:.95; }
+#wardrobe .arrow { top:43.0556%!important; left:91.9271%!important; }
+#wardrobe .arrow.back { left:50.625%!important; --arrow-shift:-8px; }
+#wardrobe .arrow::after { animation: arrow-nudge 1.5s ease-in-out infinite; }
+@keyframes arrow-nudge { 0%,65%,100% { translate:0; } 35% { translate:var(--arrow-shift,8px) 0; } }
+#wardrobe .duration-value { left:84%!important; translate:-50% 0; text-align:center; }
+.water-mark { pointer-events:none; z-index:2; border: max(1px,.14cqw) solid #ff3030; }
+.water-mark-line { border-left-width:0; border-top-width:0; }
+@media(prefers-reduced-motion:reduce){#wardrobe .arrow::after {animation:none;}}
