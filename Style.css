@@ -183,9 +183,3 @@ html { scroll-behavior: smooth; }
 #world .frame[data-view="map"]:not(.pins-on) .map-pin::before { display:none; }
 #world .copy.size-18 { font-size:calc(var(--type) * 1.18) !important; }
 #world .panel-content { animation-delay:1.1s; }
-
-/* S1 → S2 스크롤 스냅: 사막 장면의 끝과 옷장 질문의 시작에서 화면이 딱 맞춰집니다. */
-html { scroll-snap-type: y mandatory; }
-#intro::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 100svh; scroll-snap-align: start; pointer-events: none; }
-#question { scroll-snap-align: start; }
-.snap-point { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; visibility: hidden; }
