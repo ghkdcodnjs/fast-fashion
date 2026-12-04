@@ -30,20 +30,28 @@ function showView(section, name) {
     next.focus({preventScroll: true});
   }
 }
-// S2 — 선택 후 3초를 두고 현재 문장을 페이드아웃한 뒤 다음 문장을 페이드인합니다.
-function questionTo(name, hold) {
+// S2: 응답을 선택하면 스크롤 없이 문장을 순서대로 보여줍니다.
+let questionRun = 0;
+let answer;
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function playQuestion(action) {
+  if (answer) return;
+  answer = action;
+  const run = ++questionRun;
   const section = chapters.question;
-  const next = section.querySelector('[data-view="' + name + '"]');
-  if (!next || section.dataset.target === name) return;
-  section.dataset.target = name;
-  clearTimeout(section.swapTimer);
-  section.swapTimer = setTimeout(() => {
+  const reply = action === 'yes' ? 'no' : 'yes';
+  const sequence = [reply, 'unknown', 'discarded', 'explore'];
+  for (const name of sequence) {
     const current = section.querySelector('.frame:not([hidden])');
-    if (current === next) return;
-    if (reducedMotion.matches) return showView(section, name);
-    current.animate([{opacity: 1}, {opacity: 0}], {duration: 700, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards'})
-      .onfinish = () => showView(section, name);
-  }, hold);
+    if (!reducedMotion.matches) {
+      const fade = current.animate([{opacity: 1}, {opacity: 0}], {duration: 550, easing: 'ease-in-out', fill: 'forwards'});
+      await fade.finished.catch(() => {});
+    }
+    if (run !== questionRun) return;
+    showView(section, 'question:' + name);
+    if (name !== 'explore') await pause(MOTION.questionHold);
+    if (run !== questionRun) return;
+  }
 }
 
 const intro = chapters.intro;
@@ -53,11 +61,10 @@ const captions = [...intro.querySelectorAll('.desert-caption')];
 const satellite = intro.querySelector('.satellite');
 const ground = intro.querySelector('.ground');
 const alertSpot = intro.querySelector('.alert-location');
-let answer;
 function paintIntro(p) {
   const m=MOTION;
   const opening=p/m.introEnd;
-  const z=ease(opening,m.zoomStart,m.zoomEnd);
+  const z=ease(opening,m.zoomStart,m.photoEnd);
   const scale=reducedMotion.matches?1:1+(m.zoom-1)*z;
   const layout=earth.parentNode;
   const x=layout.clientWidth/2-earth.offsetLeft-earth.offsetWidth*m.chile.x;
@@ -96,16 +103,21 @@ function paintIntro(p) {
 }
 function updateScroll(){
   const height=intro.querySelector('.viewport').clientHeight;
-  paintIntro(Math.max(0,Math.min(1,-intro.getBoundingClientRect().top/(intro.offsetHeight-height))));
-  const section=chapters.question;
-  const top=section.getBoundingClientRect().top;
-  // 질문 장면을 벗어나 다시 올라오면 처음 선택지로 되돌립니다.
-  if(top>innerHeight*.5){
-    answer=null;section.classList.remove('answered');questionTo('question',0);return;
+  const progress = Math.max(0, Math.min(1, -intro.getBoundingClientRect().top / (intro.offsetHeight - height)));
+  paintIntro(progress);
+  const section = chapters.question;
+  const viewport = section.querySelector('.viewport');
+  const top = section.getBoundingClientRect().top;
+  const reveal = ease(progress, .99, 1);
+  viewport.style.opacity = reveal;
+  viewport.style.transform = reveal > 0 && top > 0 ? 'translateY(' + -top + 'px)' : '';
+  viewport.inert = reveal < .99;
+  if (answer && top > height * .5) {
+    questionRun++;
+    answer = null;
+    section.querySelector('.frame:not([hidden])').getAnimations().forEach(animation => animation.cancel());
+    showView(section, 'question');
   }
-  if(!answer){questionTo('question',0);return;}
-  const step=Math.max(0,Math.min(3,Math.floor(-top/section.querySelector('.viewport').clientHeight+.001)));
-  questionTo('question:'+[answer,'unknown','discarded','explore'][step], MOTION.questionHold);
 }
 let queued=false;
 function schedule(){
@@ -252,7 +264,7 @@ document.addEventListener('click',event=>{
   }
   const button=event.target.closest('[data-action]'),action=button?.dataset.action || '';
   if(action==='yes'||action==='no'){
-    answer=action;section.classList.add('answered');updateScroll();
+    playQuestion(action);
   }else if(action==='map'){
     // 마지막 질문의 '예'는 다음 장면(세계지도)으로 부드럽게 넘어갑니다.
     scrollTo({top:chapters.world.getBoundingClientRect().top+scrollY,behavior:'smooth'});

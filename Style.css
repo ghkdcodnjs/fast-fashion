@@ -186,12 +186,17 @@ html { scroll-behavior: smooth; }
   display: block;
   height: 100%;
   box-sizing: border-box;
-  border: clamp(4px, .65vmin, 8px) solid #ff2626;
+  border: clamp(12px, 1.95vmin, 24px) solid #ff2626;
   border-radius: 50%;
   box-shadow: 0 0 12px #ff2626a0;
-  animation: atacama-alert 1s ease-in-out infinite alternate;
+  animation: atacama-alert 333ms ease-in-out infinite alternate;
 }
 @keyframes atacama-alert {
   from { opacity: .3; }
   to { opacity: 1; }
 }
+
+/* 사막 현장과 질문 화면을 같은 위치에서 디졸브합니다. */
+#question .viewport { position: sticky; z-index: 2; background: #141414; }
+#question .pill { transition-duration: .45s; transition-delay: 0s; }
+#question .pill:hover { transition-delay: 0s; background: #fff; color: #181818; box-shadow: 0 0 16px #ff2626; }
