@@ -3,7 +3,7 @@ const MOTION = {
   chile: { x: .594, y: .575 }, zoom: 3, zoomEnd: .55, photoEnd: .85, rise: 24,
   introEnd: .44, satelliteSwap: [.51,.59], satelliteExit: [.65,.69],
   groundFade: [.69,.78], groundSwap: [.83,.88], lastCaption: [.93,.98],
-  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100,
+  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, questionHold: 3000, hintAuto: 5000,
   loadingTick: 380, loadingCycles: 3
 };
 const chapters = Object.fromEntries([...document.querySelectorAll('main > section')].map(section => [section.id, section]));
@@ -20,12 +20,30 @@ function showView(section, name) {
   const current = section.querySelector('.frame:not([hidden])');
   const next = section.querySelector('[data-view="' + name + '"]');
   if (!next || next === current) return;
+  const hadFocus = current.contains(document.activeElement);
+  current.getAnimations().forEach(a => a.cancel());
   current.hidden = true;
   next.hidden = false;
-  if (current.contains(document.activeElement)) {
+  animate(next, [{opacity: 0}, {opacity: 1}], 800);
+  if (hadFocus) {
     next.tabIndex = -1;
     next.focus({preventScroll: true});
   }
+}
+// S2 — 선택 후 3초를 두고 현재 문장을 페이드아웃한 뒤 다음 문장을 페이드인합니다.
+function questionTo(name, hold) {
+  const section = chapters.question;
+  const next = section.querySelector('[data-view="' + name + '"]');
+  if (!next || section.dataset.target === name) return;
+  section.dataset.target = name;
+  clearTimeout(section.swapTimer);
+  section.swapTimer = setTimeout(() => {
+    const current = section.querySelector('.frame:not([hidden])');
+    if (current === next) return;
+    if (reducedMotion.matches) return showView(section, name);
+    current.animate([{opacity: 1}, {opacity: 0}], {duration: 700, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards'})
+      .onfinish = () => showView(section, name);
+  }, hold);
 }
 
 const intro = chapters.intro;
@@ -65,21 +83,28 @@ function paintIntro(p) {
     alertSpot.style.left=(satellite.clientWidth*anchor+(.34-anchor)*satellite.naturalWidth*ratio)+'px';
     alertSpot.style.top=(satellite.clientHeight/2-.30*satellite.naturalHeight*ratio)+'px';
   }
-  const stages=[[first,swap],[swap,exit],[landscape,second],[second,last],[last,0]];
+  // 각 글 상자는 사라진 뒤 짧은 빈 구간을 두고 다음 글이 나타납니다.
+  const fades=[[null,[.50,.54]],[[.58,.62],[.66,.70]],[[.74,.78],[.82,.85]],[[.89,.92],[.94,.97]],[[.97,1],null]];
   captions.forEach((el,i)=>{
-    const [enter,leave]=stages[i];
+    const [inRange,outRange]=fades[i];
+    const enter=inRange?ease(p,...inRange):first;
+    const leave=outRange?ease(p,...outRange):0;
     el.style.opacity=enter*(1-leave);
-    el.style.transform='translateY('+m.rise*(1-enter-leave)+'px)';
+    el.style.transform='translateY('+m.rise*(1-enter)+'px)';
   });
 }
 function updateScroll(){
   const height=intro.querySelector('.viewport').clientHeight;
   paintIntro(Math.max(0,Math.min(1,-intro.getBoundingClientRect().top/(intro.offsetHeight-height))));
-  if(answer){
-    const section=chapters.question;
-    const step=Math.max(0,Math.min(3,Math.floor(-section.getBoundingClientRect().top/section.querySelector('.viewport').clientHeight+.001)));
-    showView(section,'question:'+ [answer,'unknown','discarded','explore'][step]);
+  const section=chapters.question;
+  const top=section.getBoundingClientRect().top;
+  // 질문 장면을 벗어나 다시 올라오면 처음 선택지로 되돌립니다.
+  if(top>innerHeight*.5){
+    answer=null;section.classList.remove('answered');questionTo('question',0);return;
   }
+  if(!answer){questionTo('question',0);return;}
+  const step=Math.max(0,Math.min(3,Math.floor(-top/section.querySelector('.viewport').clientHeight+.001)));
+  questionTo('question:'+[answer,'unknown','discarded','explore'][step], MOTION.questionHold);
 }
 let queued=false;
 function schedule(){
@@ -104,6 +129,34 @@ function preparePanel(frame){
   return group;
 }
 const percent=(el,key)=>parseFloat(el.style[key]);
+for(const frame of chapters.world.querySelectorAll('.frame')){
+  const parts=[...frame.children].filter(el=>el.matches('.artwork,.map-pin'));
+  if(!parts.length)continue;
+  const wrap=document.createElement('div');wrap.className='map-world';
+  parts[0].before(wrap);wrap.append(...parts);
+}
+function zoomMap(frame,pin){
+  const world=frame.querySelector('.map-world');
+  const x=percent(pin,'left')+percent(pin,'width')/2,y=percent(pin,'top')+percent(pin,'height')/2;
+  world.getAnimations().forEach(a=>a.cancel());
+  world.style.transformOrigin=x+'% '+y+'%';
+  if(!reducedMotion.matches)world.animate([{transform:'scale(1)'},{transform:'scale(2.4)'}],{duration:1400,easing:'cubic-bezier(.45,0,.25,1)',fill:'forwards'});
+}
+function dismissHint(hint){
+  hint.classList.add('dismissed');
+  const frame=hint.closest('.frame');
+  if(frame&&frame.dataset.view==='map')frame.classList.add('pins-on');
+}
+// 세계지도 안내 문구는 잠시 뒤 스스로 사라지고, 빨간 점이 그때 나타납니다.
+const worldHint=chapters.world.querySelector('[data-view="map"] .overlay-hint');
+if(worldHint){
+  const watch=new IntersectionObserver(entries=>{
+    if(!entries[0].isIntersecting)return;
+    watch.disconnect();
+    setTimeout(()=>dismissHint(worldHint),MOTION.hintAuto);
+  },{threshold:.6});
+  watch.observe(chapters.world);
+}
 for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutions .frame:has(.panel),#ecosystem .frame:has(.panel)')){
   const group=preparePanel(frame);
   if(!frame.closest('#world'))continue;
@@ -128,7 +181,7 @@ const garments=[...openCloset.querySelectorAll('.garment-hit')];
 function addImage(button,src){
   const img=new Image();img.alt='';img.src='images/'+src+'.png';button.prepend(img);
 }
-garments.forEach((b,i)=>{b.hidden=true;addImage(b,['4-3_shirt1','4-4_blouse1','4-5_jeans1'][i]);});
+garments.forEach((b,i)=>{b.hidden=true;addImage(b,['4-3_shirt_clean','4-4_blouse_clean','4-5_jeans_clean'][i]);});
 for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()){
   const detail=view('ecosystem:'+i),layer=detail.querySelector('.dim-screen + img');
   b.style.left=(percent(layer,'left')+percent(view('ecosystem').firstElementChild,'left')-percent(detail.firstElementChild,'left'))+'%';
@@ -177,26 +230,39 @@ function openDetail(section,name,i){
   }
 }
 const baseViews={world:'map',wardrobe:'closet:open',ecosystem:'ecosystem',solutions:'solutions'};
+// 상세 글을 닫을 때 왼쪽 사진이 처음 있던 자리로 되돌아갑니다.
+function backTo(section){
+  const current=section.querySelector('.frame:not([hidden])');
+  const index=Number(current.dataset.view.split(':')[1]);
+  const base=view(baseViews[section.id]);
+  const target=section.id==='ecosystem'?base.firstElementChild:base.querySelectorAll('img')[index];
+  const source=current.firstElementChild.getBoundingClientRect();
+  showView(section,baseViews[section.id]);
+  moveFrom(target,source,MOTION.slide);
+}
 function activeHint(section){return [...section.querySelectorAll('.overlay-hint:not(.dismissed):not([hidden])')].find(el=>el.getClientRects().length);}
 document.addEventListener('click',event=>{
   const section=event.target.closest('section') || [...Object.values(chapters)].find(s=>{const b=s.getBoundingClientRect();return b.height&&event.clientY>=b.top&&event.clientY<b.bottom;});
   if(!section)return;
   const hint=activeHint(section);
   if(hint){
-    if(!hint.contains(event.target))hint.classList.add('dismissed');
+    if(!hint.contains(event.target))dismissHint(hint);
     return;
   }
   const button=event.target.closest('[data-action]'),action=button?.dataset.action || '';
   if(action==='yes'||action==='no'){
     answer=action;section.classList.add('answered');updateScroll();
   }else if(action==='map'){
-    // 마지막 질문만 접습니다. 다음 장면은 사용자가 스크롤해서 진입합니다.
-    button.disabled=true;
-    button.setAttribute('aria-pressed','true');
+    // 마지막 질문의 '예'는 다음 장면(세계지도)으로 부드럽게 넘어갑니다.
+    scrollTo({top:chapters.world.getBoundingClientRect().top+scrollY,behavior:'smooth'});
   }else if(action==='open')openWardrobe();
   else if(action.startsWith('garment-'))garmentDetails(action.slice(8),button);
-  else if(action.startsWith('country-'))showView(section,'map:'+action.slice(8));
-  else if(action==='eco-back'||action==='role-back')showView(section,baseViews[section.id]);
+  else if(action.startsWith('country-')){
+    const next=view('map:'+action.slice(8));
+    showView(section,'map:'+action.slice(8));
+    zoomMap(next,button);
+  }
+  else if(action==='eco-back'||action==='role-back')backTo(section);
   else if(action.startsWith('eco-'))openDetail(section,'ecosystem',action.slice(4));
   else if(action.startsWith('role-'))openDetail(section,'solutions',action.slice(5));
   else if(section.id in baseViews && !button){
@@ -209,7 +275,7 @@ document.addEventListener('keydown',event=>{
   const section=document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('section');
   if(!section)return;
   const hint=activeHint(section);
-  if(hint)hint.classList.add('dismissed');
+  if(hint)dismissHint(hint);
   else if(section.id in baseViews && (section!==chapters.wardrobe||opened))showView(section,baseViews[section.id]);
 });
 function fillReceipt(counts) {
