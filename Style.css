@@ -215,3 +215,6 @@ html { scroll-behavior: smooth; }
 
 [data-view="question:explore"] .pill { transition-duration: .35s; transition-delay: 0s; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .55s; }
+
+html, body { overscroll-behavior: none; }
+#question .viewport { background: #141414; }

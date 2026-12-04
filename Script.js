@@ -3,7 +3,7 @@ const MOTION = {
   chile: { x: .594, y: .575 }, zoom: 3, zoomStart: .55, zoomEnd: .78, photoEnd: .92, rise: 24,
   introEnd: .44, satelliteSwap: [.51,.59], satelliteExit: [.65,.69],
   groundFade: [.69,.78], groundSwap: [.83,.88], lastCaption: [.93,.98],
-  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, questionHold: 3000, hintAuto: 5000,
+  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, introHold: 650, hintAuto: 5000,
   loadingTick: 380, loadingCycles: 3
 };
 const chapters = Object.fromEntries([...document.querySelectorAll('main > section')].map(section => [section.id, section]));
@@ -30,28 +30,15 @@ function showView(section, name) {
     next.focus({preventScroll: true});
   }
 }
-// S2: 응답을 선택하면 스크롤 없이 문장을 순서대로 보여줍니다.
-let questionRun = 0;
+// 선택한 응답에 이어 스크롤 위치에 맞춰 다음 문장을 표시합니다.
 let answer;
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function playQuestion(action) {
+let introTimer;
+let introPassed = scrollY > chapters.question.offsetTop;
+function playQuestion(action) {
   if (answer) return;
-  answer = action;
-  const run = ++questionRun;
-  const section = chapters.question;
-  const reply = action === 'yes' ? 'no' : 'yes';
-  const sequence = [reply, 'unknown', 'discarded', 'explore'];
-  for (const name of sequence) {
-    const current = section.querySelector('.frame:not([hidden])');
-    if (!reducedMotion.matches) {
-      const fade = current.animate([{opacity: 1}, {opacity: 0}], {duration: 550, easing: 'ease-in-out', fill: 'forwards'});
-      await fade.finished.catch(() => {});
-    }
-    if (run !== questionRun) return;
-    showView(section, 'question:' + name);
-    if (name !== 'explore') await pause(MOTION.questionHold);
-    if (run !== questionRun) return;
-  }
+  answer = action === 'yes' ? 'no' : 'yes';
+  chapters.question.classList.add('answered');
+  updateScroll();
 }
 
 const intro = chapters.intro;
@@ -92,7 +79,7 @@ function paintIntro(p) {
     alertSpot.style.top=(satellite.clientHeight/2-.125*satellite.naturalHeight*ratio)+'px';
   }
   // 각 글 상자는 사라진 뒤 짧은 빈 구간을 두고 다음 글이 나타납니다.
-  const fades=[[null,[.50,.54]],[[.58,.62],[.66,.70]],[[.74,.78],[.82,.85]],[[.89,.92],[.94,.97]],[[.97,1],null]];
+  const fades=[[null,[.50,.54]],[[.58,.62],[.66,.70]],[[.74,.78],[.82,.85]],[[.89,.92],[.94,.97]],[[.95,.975],[.985,.998]]];
   captions.forEach((el,i)=>{
     const [inRange,outRange]=fades[i];
     const enter=inRange?ease(p,...inRange):first;
@@ -127,32 +114,51 @@ function paintSceneTransitions() {
   }
   if (!active || reducedMotion.matches) return;
   const {outgoing, incoming, top, height} = active;
-  const outgoingTop = outgoing.viewport.getBoundingClientRect().top;
+  const outgoingTop = outgoing.section.getBoundingClientRect().bottom - height;
   outgoing.viewport.classList.add('fade-outgoing');
   outgoing.viewport.style.setProperty('--scene-offset', -outgoingTop + 'px');
   incoming.viewport.classList.add('fade-incoming');
   incoming.viewport.style.setProperty('--scene-offset', -top + 'px');
-  incoming.viewport.style.setProperty('--scene-reveal', ease(1 - top / height, 0, 1));
+  incoming.viewport.style.setProperty('--scene-reveal', ease(1 - top / height, 0, .5));
 }
 
 function updateScroll(){
-  const height=intro.querySelector('.viewport').clientHeight;
-  const progress = Math.max(0, Math.min(1, -intro.getBoundingClientRect().top / (intro.offsetHeight - height)));
-  paintIntro(progress);
+  const height = intro.querySelector('.viewport').clientHeight;
   const section = chapters.question;
   const viewport = section.querySelector('.viewport');
   const top = section.getBoundingClientRect().top;
-  const reveal = ease(progress, .99, 1);
-  viewport.style.opacity = reveal;
-  viewport.style.transform = reveal > 0 && top > 0 ? 'translateY(' + -top + 'px)' : '';
-  viewport.inert = reveal < .99;
-  paintSceneTransitions();
-  if (answer && top > height * .5) {
-    questionRun++;
-    answer = null;
-    section.querySelector('.frame:not([hidden])').getAnimations().forEach(animation => animation.cancel());
-    showView(section, 'question');
+  const travel = intro.offsetHeight - height;
+  const progress = Math.max(0, Math.min(1, 1 - top / travel));
+  paintIntro(progress);
+  if (progress < .985) {
+    clearTimeout(introTimer);
+    introTimer = undefined;
+    introPassed = false;
   }
+  if (!introPassed && progress >= .999) {
+    if (top < 1) scrollTo({top: scrollY + top - 1, behavior: 'instant'});
+    introTimer ??= setTimeout(() => {
+      introPassed = true;
+      introTimer = undefined;
+      viewport.style.opacity = 1;
+      viewport.animate([{opacity: 0}, {opacity: 1}], {
+        duration: reducedMotion.matches ? 0 : 280, easing: 'ease-in-out'
+      });
+      section.scrollIntoView({behavior:'instant', block:'start'});
+      updateScroll();
+    }, MOTION.introHold);
+  }
+  viewport.style.opacity = introPassed ? 1 : 0;
+  viewport.inert = !introPassed;
+  if (answer && top > height * .5) {
+    answer = undefined;
+    section.classList.remove('answered');
+    showView(section, 'question');
+  } else if (answer) {
+    const step = Math.max(0, Math.min(3, Math.floor(-top / height + .001)));
+    showView(section, 'question:' + [answer, 'unknown', 'discarded', 'explore'][step]);
+  }
+  paintSceneTransitions();
 }
 let queued=false;
 function schedule(){
