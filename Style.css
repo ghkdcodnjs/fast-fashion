@@ -375,7 +375,7 @@ body { font-synthesis: none; }
 
 
 /* latest: vertical thermal receipt, zoomed map, and hover feedback */
-html,body { width:100%; overflow-x:hidden; }
+html,body { width:100%; overflow-x:clip; }
 #intro .viewport { position:sticky; top:0; }
 #question .pill {
   transition: opacity 1.25s ease, background-color .5s var(--ease), color .5s var(--ease),
