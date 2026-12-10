@@ -82,8 +82,6 @@ function paintIntro(p) {
   satellite.style.opacity=photo;
   const landscape=ease(p,...m.groundFade);
   ground.style.opacity=landscape;
-  ground.style.transformOrigin='center center';
-  ground.style.transform='scale('+(0.8+0.2*landscape)+')';
   const first=ease(opening,m.photoEnd,1), swap=ease(p,...m.satelliteSwap);
   const exit=ease(p,...m.satelliteExit), second=ease(p,...m.groundSwap), last=ease(p,...m.lastCaption);
   alertSpot.style.opacity=photo*(1-landscape);
@@ -298,7 +296,7 @@ for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutio
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'line');
   svg.classList.add('map-connector');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
   for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','stroke-width':1.5,'vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
-  svg.append(line);world.insertBefore(svg,world.children[1] || null);
+  svg.append(line);frame.insertBefore(svg,group);
   const rowStep = (percent(labels[2],'top') - percent(labels[0],'top')) * .9;
   const padding = percent(labels[0],'left') - percent(box,'left');
   box.style.height = (percent(box,'height') + rowStep * 2) + '%';
