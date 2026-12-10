@@ -106,9 +106,16 @@ html { scroll-behavior: smooth; }
 #intro { width:100vw; margin-left:calc(50% - 50vw); height:850svh; }
 #intro .viewport { padding-top:0; }
 #intro .stage { width:100%; height:100%; aspect-ratio:auto; }
-.intro-scene { background:center/cover url("images/1-0_space.png"); }
+.intro-scene { background-image:url("images/1-0_space.png"); background-position:center; background-size:100% 100%; animation:space-drift 180s ease-in-out infinite alternate; }
+@keyframes space-drift { from { background-size:100% 100%; } to { background-size:102.5% 102.5%; } }
+@media (prefers-reduced-motion:reduce) { .intro-scene { animation:none; } }
 .earth-layout { position:absolute; width:min(100%,177.7778svh); aspect-ratio:16/9; left:50%; top:50%; transform:translate(-50%,-50%); }
 .earth { position:absolute; left:30.4688%; top:22.2222%; width:39.5312%; height:65%; }
+.earth { overflow:visible; }
+.earth-tilt { width:100%;height:100%;transform:rotate(-7deg);transform-origin:center; }
+.earth-texture { display:block;width:100%;height:100%;object-fit:contain;animation:earth-spin 240s linear infinite;transform-origin:center; }
+@keyframes earth-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .earth-texture { animation:none; } }
 .earth-caption,.desert-caption { position:absolute; margin:0; text-align:center; font-weight:650; }
 .earth-caption { left:5%; right:5%; top:15%; transform:translateY(-50%); font-size:clamp(16px,2.2vw,32px); }
 .desert { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
@@ -298,7 +305,7 @@ body { font-synthesis: none; }
 #purchases [data-view="purchase"].purchase-question-visible > .copy { opacity: 1; }
 #purchases [data-view="purchase"].purchase-form-visible #purchase-form { opacity: 1; }
 [data-view="purchase"].purchase-form-visible #purchase-form button { pointer-events: auto; }
-[data-action="garment-0"].garment-hit { translate: 5px 20px; scale: 1.05; }
+[data-action="garment-0"].garment-hit { translate: 5px 15px; scale: 1.08; }
 [data-action="garment-1"].garment-hit { translate: 0 2px; scale: .95; }
 [data-action="garment-2"].garment-hit { translate: -5px 3px; scale: .98; }
 
@@ -665,3 +672,42 @@ html,body { width:100%; overflow-x:clip; }
 #world .stage,
 #world .frame[data-view="map"] { overflow: visible; }
 #world .top-hint { transform: translate(-50%, -30px); }
+
+
+/* 주석 반영: 텍스트 박스 여백 제거 */
+.overlay-hint { padding:0 !important; }
+
+/* 생태계 선택 영역은 투명 PNG 윤곽에서만 발광하고 호버 전후 밝기를 유지합니다. */
+#ecosystem [data-view="ecosystem"] .eco-hit::before { display:none !important; }
+#ecosystem [data-view="ecosystem"] .eco-hit img {
+  opacity:1 !important;
+  filter:url(#eco-edge-glow);
+  animation:eco-edge-glow 1.3s ease-in-out infinite alternate;
+  transition:none !important;
+}
+#ecosystem [data-view="ecosystem"] .eco-hit:is(:hover,:focus-visible) img {
+  opacity:1 !important;
+}
+#ecosystem [data-view="ecosystem"] .eco-hit:is(:hover,:focus-visible) {
+  filter:none !important;
+}
+#ecosystem .frame:has(.eco-hit:is(:hover,:focus-visible)) > .artwork { opacity:1 !important; }
+@keyframes eco-edge-glow {
+  from { opacity:.45; }
+  to { opacity:1; }
+}
+
+/* 사회주체의 발광은 안내 문구가 나타난 뒤 시작합니다. */
+#solutions [data-view="solutions"] > img.artwork:has(+ .role-hit) { animation:none; }
+#solutions [data-view="solutions"]:has(> .timed-hint.hint-visible:not(.dismissed)) > img.artwork:has(+ .role-hit) {
+  animation:role-hover-flash .9s ease-in-out infinite alternate;
+}
+#solutions [data-view="solutions"]:has(> .timed-hint.hint-visible:not(.dismissed)) > img.artwork:has(+ .role-hit:is(:hover,:focus-visible)) {
+  animation:role-hover-flash .9s ease-in-out infinite alternate;
+}
+
+/* 영수증 종이 전체를 Paperlogy로 통일합니다. */
+#receipt .receipt-paper { font-family:"Paperlogy",sans-serif; }
+
+.filter-defs { position:absolute;width:0;height:0;overflow:hidden; }
+@media (prefers-reduced-motion:reduce) { #ecosystem [data-view="ecosystem"] .eco-hit img { animation:none; opacity:.8 !important; } }

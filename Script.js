@@ -326,6 +326,7 @@ for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()
   const detail=view('ecosystem:'+i),layer=detail.querySelector('.dim-screen + img');
   b.style.left=(percent(layer,'left')+percent(view('ecosystem').firstElementChild,'left')-percent(detail.firstElementChild,'left'))+'%';
   for(const key of ['top','width','height'])b.style[key]=layer.style[key];
+  addImage(b,['6-1_air','6-2_soil','6-3_ocean'][i]);
 }
 let opened=false;
 function fadeView(section,name,duration=700){
@@ -484,8 +485,8 @@ document.addEventListener('click',event=>{
   const action=actionTarget?.dataset.action || '';
   if(hint){
     if(!hint.contains(event.target))dismissHint(hint);
-    const firstClickEco=section===chapters.ecosystem&&action.startsWith('eco-');
-    if(!action.startsWith('country-')&&!firstClickEco)return;
+    const firstClickTarget=(section===chapters.ecosystem&&action.startsWith('eco-'))||(section===chapters.solutions&&action.startsWith('role-'));
+    if(!action.startsWith('country-')&&!firstClickTarget)return;
   }
   const button=actionTarget;
   if(action==='yes'||action==='no'){

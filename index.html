@@ -8,9 +8,10 @@
   <script defer src="Script.js"></script>
 </head>
 <body>
+<svg class="filter-defs" aria-hidden="true" focusable="false"><defs><filter id="eco-edge-glow" x="-18%" y="-18%" width="136%" height="136%" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="expanded"/><feComposite in="expanded" in2="SourceAlpha" operator="out" result="edge"/><feGaussianBlur in="edge" stdDeviation="4" result="soft-edge"/><feFlood flood-color="#ff2929" flood-opacity=".95" result="red"/><feComposite in="red" in2="soft-edge" operator="in" result="glow"/></filter></defs></svg>
 <main aria-label="헌 옷은 어디로 가는가?">
 <section id="intro" class="chapter scroll-story" aria-label="지구에서 칠레 아타카마 사막으로"><div class="viewport"><div class="stage">
-<article class="frame intro-scene"><div class="earth-layout"><img class="earth" src="images/1-1_earth.png" alt="남아메리카를 바라본 지구"></div>
+<article class="frame intro-scene"><div class="earth-layout"><div class="earth" role="img" aria-label="남아메리카를 바라본 지구"><div class="earth-tilt"><img class="earth-texture" src="images/1-1_earth.png" alt=""></div></div></div>
 <p class="earth-caption">여기 새파란 지구가 있다.</p>
 <p class="earth-caption">수많은 생물들과 80억 인구가 살고 있는 고마운 존재, 지구.</p>
 <p class="earth-caption">이렇게나 평온해보이는 지구도 남모를 아픈 구석이 있다.</p>
@@ -509,7 +510,7 @@
 <div class="receipt-printer" aria-hidden="true"><div class="printer-shell"><span class="printer-led"></span><span class="printer-screen"></span><span class="printer-key"></span></div><div class="printer-slot"></div></div>
 <div class="receipt-paper">
 <header class="receipt-header"><div><h1 class="receipt-title">ENVIRONMENTAL<br>COST RECEIPT</h1><p class="receipt-tagline">YOUR CLOTHES, THE PLANET'S COST</p></div>
-<svg class="receipt-globe" viewBox="0 0 100 100" role="img" aria-label="지구 일러스트"><circle cx="50" cy="50" r="43"/><path d="M19 25 34 16l12 4 3 12-8 8-1 10-12 3-9-9-7-8zm43-7 12 5 9 13-8 8-11-4-5-9zm-8 30 13-5 15 8-2 17-10 8-9 16-9-8 1-14-8-9zM24 59l11-4 9 8-2 15-12 7-8-13z"/></svg></header>
+<svg class="receipt-globe" viewBox="0 0 100 100" role="img" aria-label="지구 일러스트"><defs><clipPath id="receipt-globe-clip"><circle cx="50" cy="50" r="42"/></clipPath></defs><circle cx="50" cy="50" r="43"/><g clip-path="url(#receipt-globe-clip)"><path d="M13 27 23 18 37 14 45 20 43 29 35 34 32 44 23 47 15 41 9 34zM40 39 49 36 55 42 53 50 47 54 43 49zM33 50 43 48 50 55 49 65 43 75 38 86 32 80 31 68 27 60zM52 22 62 17 75 20 82 26 91 31 90 39 80 42 76 49 67 47 61 41 54 40 49 33zM54 48 63 46 69 51 75 50 81 56 79 64 72 66 68 74 60 73 57 65 52 60zM72 77 79 73 86 77 84 84 77 87 71 83z"/></g></svg></header>
 <div class="receipt-rule"></div>
 <div class="receipt-meta"><div><span>DATE</span><b>2026-01-01 ~ 2026-12-31</b></div><div><span>USER</span><b>YOU</b></div><div><span>PURPOSE</span><b>개인 의류 소비</b></div><div><span>PERIOD</span><b>1 YEARS</b></div></div>
 <div class="receipt-rule"></div>
@@ -546,7 +547,7 @@
 <div><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6C25 19 14 29 14 41a18 18 0 0 0 36 0C50 29 39 19 32 6z"/></svg><span>수질 오염</span><strong><span data-impact-water-pollution>약 6.8m³</span></strong></div>
 <div><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 18h32l-3 38H19zM12 11h40M25 5h14"/></svg><span>쓰레기 발생</span><strong><span data-impact-waste>약 0.8kg</span></strong></div>
 </div>
-<div class="receipt-closing"><p>지금의 소비가<br>내일의 지구를 만듭니다.</p><svg class="closing-globe" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><path d="M18 26 34 16l13 6 1 13-9 8-1 12-13 2-10-9-4-8zm44-9 14 6 8 13-8 8-11-4-5-10zm-8 30 13-5 15 8-3 16-9 8-10 16-9-8 1-15-8-9z"/></svg></div>
+<div class="receipt-closing"><p>지금의 소비가<br>내일의 지구를 만듭니다.</p><svg class="closing-globe" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="closing-globe-clip"><circle cx="50" cy="50" r="42"/></clipPath></defs><circle cx="50" cy="50" r="43"/><g clip-path="url(#closing-globe-clip)"><path d="M13 27 23 18 37 14 45 20 43 29 35 34 32 44 23 47 15 41 9 34zM40 39 49 36 55 42 53 50 47 54 43 49zM33 50 43 48 50 55 49 65 43 75 38 86 32 80 31 68 27 60zM52 22 62 17 75 20 82 26 91 31 90 39 80 42 76 49 67 47 61 41 54 40 49 33zM54 48 63 46 69 51 75 50 81 56 79 64 72 66 68 74 60 73 57 65 52 60zM72 77 79 73 86 77 84 84 77 87 71 83z"/></g></svg></div>
 <svg class="receipt-barcode" viewBox="0 0 600 75" aria-label="바코드" role="img"><path d="M5 0h4v74H5zm8 0h2v74h-2zm7 0h6v74h-6zm12 0h2v74h-2zm8 0h3v74h-3zm11 0h7v74h-7zm13 0h2v74h-2zm7 0h4v74h-4zm11 0h2v74h-2zm8 0h8v74h-8zm14 0h3v74h-3zm9 0h2v74h-2zm7 0h5v74h-5zm12 0h2v74h-2zm8 0h7v74h-7zm12 0h3v74h-3zm8 0h2v74h-2zm6 0h6v74h-6zm13 0h2v74h-2zm7 0h4v74h-4zm11 0h2v74h-2zm7 0h8v74h-8zm14 0h3v74h-3zm10 0h2v74h-2zm7 0h5v74h-5zm12 0h3v74h-3zm9 0h6v74h-6zm14 0h2v74h-2zm7 0h4v74h-4zm11 0h2v74h-2zm7 0h8v74h-8zm14 0h2v74h-2zm8 0h6v74h-6zm12 0h3v74h-3zm9 0h7v74h-7zm13 0h2v74h-2zm8 0h5v74h-5zm12 0h2v74h-2zm8 0h8v74h-8zm14 0h3v74h-3zm8 0h2v74h-2zm7 0h5v74h-5zm13 0h2v74h-2zm8 0h7v74h-7zm13 0h2v74h-2zm7 0h4v74h-4zm10 0h7v74h-7zm12 0h3v74h-3zm9 0h5v74h-5zm12 0h2v74h-2zm8 0h8v74h-8zm14 0h2v74h-2zm7 0h6v74h-6zm12 0h3v74h-3zm8 0h2v74h-2zm7 0h6v74h-6zm13 0h3v74h-3zm8 0h7v74h-7zm13 0h4v74h-4zm10 0h3v74h-3zm9 0h8v74h-8zm15 0h4v74h-4z"/></svg>
 <p class="receipt-code">20260101&nbsp;&nbsp;20261231&nbsp;&nbsp;0001</p>
 </div>
