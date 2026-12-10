@@ -334,6 +334,17 @@ function addImage(button,src){
 garments.forEach((button, index) => {
   addImage(button, ['4-3_shirt_clean', '4-4_blouse_clean', '4-5_jeans_clean'][index]);
 });
+for(const button of document.querySelectorAll('#solutions [data-view="solutions"] .role-hit')){
+  const icon=button.previousElementSibling;
+  if(!icon?.matches('img.artwork'))continue;
+  const enter=()=>icon.classList.add('role-hover');
+  const leave=()=>icon.classList.remove('role-hover');
+  button.addEventListener('pointerenter',enter);
+  button.addEventListener('pointerleave',leave);
+  button.addEventListener('focus',enter);
+  button.addEventListener('blur',leave);
+}
+
 const ecoHitLayout=[
   {top:8.0556,height:21.8144},
   {top:30.3704,height:23.7592},
