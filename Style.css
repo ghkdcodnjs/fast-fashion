@@ -551,3 +551,23 @@ html,body { width:100%; overflow-x:clip; }
 #solutions [data-view="solutions"]:has([data-action="role-0"]:is(:hover,:focus-visible)) > p.size-60:nth-of-type(3),
 #solutions [data-view="solutions"]:has([data-action="role-1"]:is(:hover,:focus-visible)) > p.size-60:nth-of-type(1),
 #solutions [data-view="solutions"]:has([data-action="role-2"]:is(:hover,:focus-visible)) > p.size-60:nth-of-type(2) { opacity:1; }
+
+/* 안내문을 화면 상단 중앙에 짧게 표시합니다. */
+.top-hint {
+  inset: 2.5% auto auto 50%;
+  transform: translateX(-50%);
+  width: min(92%, 1100px);
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.top-hint p {
+  max-width: none;
+  padding: .45em 1em;
+  background: #141414d9;
+  border: 1px solid #555;
+  border-radius: 3px;
+  text-shadow: 0 1px 3px #000;
+}

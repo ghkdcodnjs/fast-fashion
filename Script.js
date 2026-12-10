@@ -546,7 +546,6 @@ form.addEventListener('submit',event=>{
     // 같은 S5 위치에 영수증을 펼칩니다. 다음 생태계 장면까지는 일반 스크롤입니다.
     chapters.receipt.hidden=false;
     chapters.receipt.classList.remove('receipt-printed','receipt-printing');
-    chapters.receipt.querySelector('.overlay-hint').classList.remove('dismissed');
     const startReceiptPrint=()=>{
       chapters.receipt.classList.add('receipt-printing');
       setTimeout(()=>chapters.receipt.classList.add('receipt-printed'),7600);
