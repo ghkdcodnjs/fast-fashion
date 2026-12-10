@@ -430,14 +430,20 @@ function garmentDetails(key,button){
   const pickedFromCloset=button.matches('.garment-hit');
   openCloset.classList.add('closet-dimmed');
   const frame=view('closet:'+key);
-  frame.classList.remove('wardrobe-panel-revealed','wardrobe-left-ready');
-  frame.classList.add('wardrobe-panel-pending');
+  frame.classList.remove('wardrobe-panel-revealed');
+  if(pickedFromCloset){
+    frame.classList.remove('wardrobe-left-ready');
+    frame.classList.add('wardrobe-panel-pending');
+  }else{
+    frame.classList.remove('wardrobe-panel-pending');
+    frame.classList.add('wardrobe-left-ready');
+  }
   const revealItems=[...frame.children].filter(el=>
     el.matches('.outline,.callout-line,.detail-exit') || parseFloat(el.style.left)>=50
   );
   revealItems.forEach(el=>el.classList.add('wardrobe-panel-part'));
   frame.querySelectorAll('.size-60,.size-24').forEach(el=>{
-    if(parseFloat(el.style.left)<50)el.classList.add('wardrobe-left-label');
+    if(parseFloat(el.style.left)<50)el.classList.add('wardrobe-left-label','wardrobe-label-fixed');
   });
   showView(chapters.wardrobe,frame.dataset.view,false);
   if(pickedFromCloset){
@@ -445,8 +451,18 @@ function garmentDetails(key,button){
     if(reducedMotion.matches)frame.classList.add('wardrobe-left-ready');
   }else frame.classList.add('wardrobe-left-ready');
 
-  const groups=['img[src$="water1.png"]','.size-28:first-of-type','img[src$="water2.png"]','.size-28','img[src$="water3.png"]','.size-36','.size-36 span'];
   const labels=frame.querySelectorAll('.size-28');
+  const waterMarks=[...frame.querySelectorAll('.water-mark')];
+  const groups=[
+    [frame.querySelector('img[src$="water1.png"]')],
+    [labels[0]],
+    [frame.querySelector('img[src$="water2.png"]')],
+    [labels[1]],
+    [waterMarks[1]],
+    [...frame.querySelectorAll('img[src$="water3.png"]')],
+    waterMarks.filter((_,index)=>index!==1),
+    [frame.querySelector('.size-36')]
+  ];
   const revealDelay=reducedMotion.matches?0:(pickedFromCloset?MOTION.slide+350:260);
   if(pickedFromCloset&&!reducedMotion.matches){
     setTimeout(()=>{
@@ -458,9 +474,8 @@ function garmentDetails(key,button){
     frame.classList.remove('wardrobe-panel-pending');
     frame.classList.add('wardrobe-panel-revealed');
     if(!pickedFromCloset)return;
-    groups.forEach((selector,i)=>{
-      const elements=i===1?[labels[0]]:i===3?[labels[1]]:frame.querySelectorAll(selector);
-      for(const el of elements)animate(el,[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],700,(i+1)*MOTION.waterStep);
+    groups.forEach((elements,i)=>{
+      for(const el of elements.filter(Boolean))animate(el,[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],700,(i+1)*MOTION.waterStep);
     });
   },revealDelay);
 }
@@ -497,10 +512,22 @@ for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view^="close
   frame.append(exit);
 }
 for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view$="-time"]')) {
+  const base=view(frame.dataset.view.replace(/-time$/,''));
   const titles=frame.querySelectorAll('.size-60');
+  const baseTitles=base?.querySelectorAll('.size-60');
   const english=frame.querySelector('.size-24');
-  if(titles.length>1){titles[titles.length-1].style.left='18.5%';titles[titles.length-1].style.top='84.3%';}
-  if(english){english.style.left='27.8%';english.style.top='87.8%';}
+  const baseEnglish=base?.querySelector('.size-24');
+  if(titles.length>1&&baseTitles?.length>1){
+    titles[titles.length-1].style.left=baseTitles[baseTitles.length-1].style.left;
+    titles[titles.length-1].style.top=baseTitles[baseTitles.length-1].style.top;
+  }
+  if(english&&baseEnglish){
+    english.style.left=baseEnglish.style.left;
+    english.style.top=baseEnglish.style.top;
+  }
+  [...frame.querySelectorAll('.size-60,.size-24')].forEach(el=>{
+    if(parseFloat(el.style.left)<50)el.classList.add('wardrobe-left-label','wardrobe-label-fixed');
+  });
   const pointer=frame.querySelector('.callout-line');
   if(pointer){pointer.style.left='32%';pointer.style.width='17.7%';}
 }
