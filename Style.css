@@ -711,3 +711,5 @@ html,body { width:100%; overflow-x:clip; }
 
 .filter-defs { position:absolute;width:0;height:0;overflow:hidden; }
 @media (prefers-reduced-motion:reduce) { #ecosystem [data-view="ecosystem"] .eco-hit img { animation:none; opacity:.8 !important; } }
+
+#receipt .receipt-paper, #receipt .receipt-paper * { font-family:"Paperlogy",sans-serif !important; }
