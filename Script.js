@@ -670,7 +670,7 @@ form.addEventListener('submit',event=>{
     return 'element';
   }
   function labelOf(el,type){
-    const direct=[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.nodeValue).join(' ').replace(/\\s+/g,' ').trim();
+    const direct=[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.nodeValue).join(' ').replace(/\s+/g,' ').trim();
     return (el.getAttribute('aria-label')||el.getAttribute('alt')||direct||el.getAttribute('data-action')||el.classList?.[0]||el.tagName.toLowerCase()).slice(0,90);
   }
   function anchorOf(el){
@@ -693,7 +693,8 @@ form.addEventListener('submit',event=>{
     root.querySelectorAll('main, main *').forEach(annotate);
   }
   function addSpan(parent,className,label){
-    const classes=className.split(' ');\n    if([...parent.children].some(child=>classes.every(name=>child.classList.contains(name))))return;
+    const classes=className.split(' ');
+    if([...parent.children].some(child=>classes.every(name=>child.classList.contains(name))))return;
     const span=document.createElement('span');
     span.className=className;span.setAttribute('aria-hidden','true');
     span.dataset.annotationLabel=label;
@@ -705,7 +706,8 @@ form.addEventListener('submit',event=>{
       addSpan(el,'map-pin-glow','지도 위치 발광');
       addSpan(el,'map-pin-dot','지도 위치 점');
     });
-    root.querySelectorAll('.callout-line:not(#ecosystem .callout-line)').forEach(el=>{
+    root.querySelectorAll('.callout-line').forEach(el=>{
+      if(el.closest('#ecosystem'))return;
       addSpan(el,'callout-segment horizontal','연결선 가로 stroke');
       addSpan(el,'callout-segment diagonal','연결선 대각 stroke');
     });
