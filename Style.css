@@ -578,3 +578,36 @@ html,body { width:100%; overflow-x:clip; }
 #solutions .frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint) {
   filter: none !important;
 }
+
+
+/* 요청된 선택 요소는 클릭 전부터 시각적으로 안내합니다. */
+#world .top-hint { top: 0%; }
+#world .frame[data-view="map"]:not(.pins-on) .map-pin {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+#world .frame[data-view="map"]:not(.pins-on) .map-pin::before { display: block; }
+
+#ecosystem [data-view="ecosystem"] .eco-hit img {
+  opacity: 1 !important;
+  animation: eco-preclick-flash 1s ease-in-out infinite alternate;
+}
+@keyframes eco-preclick-flash {
+  from { opacity: .35; filter: drop-shadow(0 0 .3cqw #ff2929); }
+  to { opacity: 1; filter: drop-shadow(0 0 .75cqw #ff2929) drop-shadow(0 0 1.4cqw #ff2929aa); }
+}
+
+#solutions [data-view="solutions"] > img.artwork:has(+ .role-hit) {
+  animation: role-hover-flash .7s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ecosystem [data-view="ecosystem"] .eco-hit img {
+    animation: none;
+    opacity: 1 !important;
+    filter: drop-shadow(0 0 .65cqw #ff2929);
+  }
+  #solutions [data-view="solutions"] > img.artwork:has(+ .role-hit) {
+    animation: none;
+    filter: drop-shadow(0 0 .65cqw #ff2929);
+  }
+}
