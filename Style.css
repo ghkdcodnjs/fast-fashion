@@ -611,3 +611,57 @@ html,body { width:100%; overflow-x:clip; }
     filter: drop-shadow(0 0 .65cqw #ff2929);
   }
 }
+
+
+/* 탄소 배출량 행의 구름 아이콘이 잘리지 않도록 자리만 넓힙니다. */
+#receipt .resource-grid .resource-row:nth-child(2) {
+  grid-template-columns: 66px 1fr auto;
+  gap: 10px;
+}
+#receipt .resource-grid .resource-row:nth-child(2) > svg {
+  width: 58px;
+  height: 58px;
+  overflow: visible;
+}
+@media (max-width: 650px) {
+  #receipt .resource-grid .resource-row:nth-child(2) {
+    grid-template-columns: 46px 1fr auto;
+    gap: 6px;
+  }
+  #receipt .resource-grid .resource-row:nth-child(2) > svg {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* 옷장 안내 화면에서만 배경의 흐림 효과를 끕니다. */
+#wardrobe .frame[data-view="closet:open"]:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint) {
+  filter: none !important;
+}
+
+/* 생태계 버튼은 사진 대신 깜빡이는 테두리로 선택 영역을 알립니다. */
+#ecosystem [data-view="ecosystem"] .eco-hit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: max(1px, .14cqw) solid #ff3434;
+  border-radius: .35cqw;
+  box-shadow: 0 0 .6cqw #ff2929a0;
+  animation: eco-button-pulse 1s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes eco-button-pulse {
+  from { opacity: .3; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ecosystem [data-view="ecosystem"] .eco-hit::before {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* 지도 안내문을 요청한 만큼 위로 이동합니다. */
+#world .stage,
+#world .frame[data-view="map"] { overflow: visible; }
+#world .top-hint { transform: translate(-50%, -30px); }

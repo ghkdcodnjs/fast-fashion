@@ -326,7 +326,6 @@ for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()
   const detail=view('ecosystem:'+i),layer=detail.querySelector('.dim-screen + img');
   b.style.left=(percent(layer,'left')+percent(view('ecosystem').firstElementChild,'left')-percent(detail.firstElementChild,'left'))+'%';
   for(const key of ['top','width','height'])b.style[key]=layer.style[key];
-  addImage(b,['6-1_air','6-2_soil','6-3_ocean'][i]);
 }
 let opened=false;
 function fadeView(section,name,duration=700){
@@ -419,7 +418,7 @@ function openDetail(section,name,i){
   }
 }
 const baseViews={world:'map',wardrobe:'closet:open',ecosystem:'ecosystem',solutions:'solutions'};
-for (const section of [chapters.world]) {
+for (const section of [chapters.world, chapters.ecosystem]) {
   for (const frame of section.querySelectorAll('.frame[data-view*=":"]')) {
     if (frame.dataset.view === 'closet:open') continue;
     const exit=document.createElement('button');
@@ -428,6 +427,14 @@ for (const section of [chapters.world]) {
     exit.style.cssText='left:94%;top:4%;width:4%;height:7%';
     frame.append(exit);
   }
+}
+const shirtWaterDetail=view('closet:0');
+{
+  const exit=document.createElement('button');
+  exit.type='button';exit.className='placed detail-exit';exit.textContent='×';
+  exit.setAttribute('aria-label','나가기');exit.dataset.action='exit-detail';
+  exit.style.cssText='left:94%;top:4%;width:4%;height:7%';
+  shirtWaterDetail.append(exit);
 }
 for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view$="-time"]')) {
   const titles=frame.querySelectorAll('.size-60');
@@ -477,7 +484,8 @@ document.addEventListener('click',event=>{
   const action=actionTarget?.dataset.action || '';
   if(hint){
     if(!hint.contains(event.target))dismissHint(hint);
-    if(!action.startsWith('country-'))return;
+    const firstClickEco=section===chapters.ecosystem&&action.startsWith('eco-');
+    if(!action.startsWith('country-')&&!firstClickEco)return;
   }
   const button=actionTarget;
   if(action==='yes'||action==='no'){
