@@ -327,7 +327,7 @@ body { font-synthesis: none; }
 }
 .detail-exit:hover,.detail-exit:focus-visible { background:#fff; color:#141414; transform:scale(1.08); }
 #wardrobe [data-view="closet"] > .artwork:first-child { transition:filter .25s ease; }
-#wardrobe [data-view="closet"]:has(.hotspot:is(:hover,:focus-visible)) > .artwork:first-child {
+#wardrobe [data-view="closet"] > .artwork:first-child {
   animation: closet-hover-glow .8s ease-in-out infinite alternate;
 }
 @keyframes closet-hover-glow {
@@ -371,7 +371,7 @@ body { font-synthesis: none; }
 #receipt .receipt-stats span { font-size:clamp(10px,1.15cqw,15px); }
 #receipt .receipt-stats strong { font-size:clamp(14px,2cqw,26px); }
 .pill { transition-duration:.5s !important; }
-@media(prefers-reduced-motion:reduce){#wardrobe [data-view="closet"]:has(.hotspot:is(:hover,:focus-visible)) > .artwork:first-child{animation:none;}}
+@media(prefers-reduced-motion:reduce){#wardrobe [data-view="closet"] > .artwork:first-child{animation:none;filter:drop-shadow(0 0 .55cqw #ff2525);}}
 
 
 /* latest: vertical thermal receipt, zoomed map, and hover feedback */
@@ -554,7 +554,7 @@ html,body { width:100%; overflow-x:clip; }
 
 /* 안내문을 화면 상단 중앙에 짧게 표시합니다. */
 .top-hint {
-  inset: 2.5% auto auto 50%;
+  inset: .5% auto auto 50%;
   transform: translateX(-50%);
   width: min(92%, 1100px);
   height: auto;
@@ -565,9 +565,16 @@ html,body { width:100%; overflow-x:clip; }
 }
 .top-hint p {
   max-width: none;
-  padding: .45em 1em;
-  background: #141414d9;
-  border: 1px solid #555;
-  border-radius: 3px;
+  padding: 0;
+  background: transparent;
+  border: 0;
   text-shadow: 0 1px 3px #000;
+}
+
+
+/* 세 화면의 안내가 표시될 때 배경을 어둡게 만드는 효과를 끕니다. */
+#world .frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint),
+#ecosystem .frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint),
+#solutions .frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint) {
+  filter: none !important;
 }
