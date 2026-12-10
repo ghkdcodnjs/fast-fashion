@@ -849,8 +849,8 @@ html,body { width:100%; overflow-x:clip; }
 }
 
 /* 물 사용량 표식 위치 조정 */
-.water-mark[data-water-mark-index="0"] { translate:-10px 0 !important; }
-.water-mark[data-water-mark-index="1"] { translate:-10px -8px !important; }
+.water-mark[data-water-mark-index="0"] { translate:-20px 0 !important; }
+.water-mark[data-water-mark-index="1"] { translate:-20px -8px !important; }
 .water-mark[data-water-mark-index="2"] { translate:15px 0 !important; }
 
 /* 정부·기업·개인 선택 영역에 부드러운 확대 호버 */
@@ -868,3 +868,5 @@ html,body { width:100%; overflow-x:clip; }
 #solutions [data-view="solutions"] > img.artwork:has(+ .role-hit:is(:hover,:focus-visible)) {
   transform:scale(1.045);
 }
+
+#solutions [data-view="solutions"] > img.role-hover { transform:scale(1.045) !important; }
