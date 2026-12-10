@@ -473,11 +473,13 @@ document.addEventListener('click',event=>{
     return;
   }
   const hint=activeHint(section);
+  const actionTarget=event.target.closest('[data-action]');
+  const action=actionTarget?.dataset.action || '';
   if(hint){
     if(!hint.contains(event.target))dismissHint(hint);
-    return;
+    if(!action.startsWith('country-'))return;
   }
-  const button=event.target.closest('[data-action]'),action=button?.dataset.action || '';
+  const button=actionTarget;
   if(action==='yes'||action==='no'){
     playQuestion(action);
   }else if(action==='map'){
