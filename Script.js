@@ -1,10 +1,10 @@
 // 인터랙션 조정 — S1 비율은 0~1, 시간은 밀리초입니다.
 const MOTION = {
-  chile: { x: .594, y: .575 }, zoom: 3, zoomEnd: .55, photoEnd: .85, rise: 24,
+  chile: { x: .594, y: .575 }, zoom: 3, zoomStart: .55, zoomEnd: .78, photoEnd: .92, rise: 24,
   introEnd: .44, satelliteSwap: [.51,.59], satelliteExit: [.65,.69],
   groundFade: [.69,.78], groundSwap: [.83,.88], lastCaption: [.93,.98],
-  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100,
-  loadingTick: 380, loadingCycles: 3
+  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, introHold: 100, hintAuto: 5000,
+  loadingTick: 380, loadingCycles: 3, responseStep: 3000
 };
 const chapters = Object.fromEntries([...document.querySelectorAll('main > section')].map(section => [section.id, section]));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,16 +16,44 @@ const ease = (value,start,end) => {
 function animate(element,frames,duration,delay=0) {
   if (!reducedMotion.matches) element.animate(frames,{duration,delay,easing:'cubic-bezier(.45,0,.25,1)',fill:'backwards'});
 }
-function showView(section, name) {
+function showView(section, name, fade = section !== chapters.world) {
   const current = section.querySelector('.frame:not([hidden])');
   const next = section.querySelector('[data-view="' + name + '"]');
   if (!next || next === current) return;
+  if (section === chapters.question && name.startsWith('question:')) {
+    fadeView(section,name,1000);
+    return;
+  }
+  const hadFocus = current.contains(document.activeElement);
+  current.getAnimations().forEach(a => a.cancel());
   current.hidden = true;
   next.hidden = false;
-  if (current.contains(document.activeElement)) {
+  updateHints();
+  if (fade) animate(next, [{opacity: 0}, {opacity: 1}], 800);
+  if (hadFocus) {
     next.tabIndex = -1;
     next.focus({preventScroll: true});
   }
+}
+// 선택한 응답에 이어 스크롤 위치에 맞춰 다음 문장을 표시합니다.
+let answer;
+let introTimer;
+let introPassed = scrollY > chapters.question.offsetTop;
+let responseTimer;
+let questionReadyTimer;
+let purchaseEntranceTimer;
+let purchaseEntered = false;
+function playQuestion(action) {
+  if (answer) return;
+  answer = action;
+  const sequence = [answer, 'unknown', 'discarded', 'explore'];
+  let index = 0;
+  const next = () => {
+    showView(chapters.question, 'question:' + sequence[index++], false);
+    if (index < sequence.length) responseTimer = setTimeout(next, MOTION.responseStep);
+    else responseTimer = undefined;
+  };
+  next();
 }
 
 const intro = chapters.intro;
@@ -35,11 +63,10 @@ const captions = [...intro.querySelectorAll('.desert-caption')];
 const satellite = intro.querySelector('.satellite');
 const ground = intro.querySelector('.ground');
 const alertSpot = intro.querySelector('.alert-location');
-let answer;
 function paintIntro(p) {
   const m=MOTION;
   const opening=p/m.introEnd;
-  const z=ease(opening,0,m.zoomEnd);
+  const z=ease(opening,m.zoomStart,m.photoEnd);
   const scale=reducedMotion.matches?1:1+(m.zoom-1)*z;
   const layout=earth.parentNode;
   const x=layout.clientWidth/2-earth.offsetLeft-earth.offsetWidth*m.chile.x;
@@ -50,35 +77,144 @@ function paintIntro(p) {
   earth.style.opacity=1-photo;
   titles.forEach((el,i)=>{
     const fadeIn=i?ease(opening,(i-1)*.17+.08,(i-1)*.17+.17):1;
-    el.style.opacity=fadeIn*(1-ease(opening,i*.17+.08,i===2?m.zoomEnd:i*.17+.17));
+    el.style.opacity=fadeIn*(1-ease(opening,i*.17+.08,i===2?m.zoomStart:i*.17+.17));
   });
   satellite.style.opacity=photo;
   const landscape=ease(p,...m.groundFade);
   ground.style.opacity=landscape;
   const first=ease(opening,m.photoEnd,1), swap=ease(p,...m.satelliteSwap);
   const exit=ease(p,...m.satelliteExit), second=ease(p,...m.groundSwap), last=ease(p,...m.lastCaption);
-  alertSpot.style.opacity=swap*(1-landscape);
+  alertSpot.style.opacity=photo*(1-landscape);
   // 위성 원본 좌표를 cover 배율로 환산해 세로 화면에서도 표시점을 사진에 고정합니다.
   if(satellite.naturalWidth){
     const ratio=Math.max(satellite.clientWidth/satellite.naturalWidth,satellite.clientHeight/satellite.naturalHeight);
     const anchor=parseFloat(getComputedStyle(satellite).objectPosition)/100;
-    alertSpot.style.left=(satellite.clientWidth*anchor+(.34-anchor)*satellite.naturalWidth*ratio)+'px';
-    alertSpot.style.top=(satellite.clientHeight/2-.30*satellite.naturalHeight*ratio)+'px';
+    alertSpot.style.width=(.273*satellite.naturalWidth*ratio)+'px';
+    alertSpot.style.left=(satellite.clientWidth*anchor+(.434-anchor)*satellite.naturalWidth*ratio)+'px';
+    alertSpot.style.top=(satellite.clientHeight/2-.125*satellite.naturalHeight*ratio)+'px';
   }
-  const stages=[[first,swap],[swap,exit],[landscape,second],[second,last],[last,0]];
+  // 각 글 상자는 사라진 뒤 짧은 빈 구간을 두고 다음 글이 나타납니다.
+  const fades=[[null,[.50,.54]],[[.58,.62],[.66,.70]],[[.74,.78],[.82,.85]],[[.89,.92],[.94,.97]],[[.95,.975],[.985,.998]]];
   captions.forEach((el,i)=>{
-    const [enter,leave]=stages[i];
+    const [inRange,outRange]=fades[i];
+    const enter=inRange?ease(p,...inRange):first;
+    const leave=outRange?ease(p,...outRange):0;
     el.style.opacity=enter*(1-leave);
-    el.style.transform='translateY('+m.rise*(1-enter-leave)+'px)';
+    el.style.transform='translateY('+m.rise*(1-enter)+'px)';
   });
 }
+const snapScenes = ['world', 'wardrobe', 'purchases', 'ecosystem', 'solutions'].map(id => chapters[id]);
+const hintTimers = new Map();
+document.querySelectorAll('.overlay-hint').forEach(hint => hint.classList.add('timed-hint'));
+function updateHints() {
+  for (const hint of document.querySelectorAll('.timed-hint:not(.dismissed):not(.hint-visible)')) {
+    const scene = hint.closest('.viewport, section');
+    const frame = hint.closest('.frame');
+    const rect = scene.getBoundingClientRect();
+    const visible = !frame?.hidden && rect.height > 0 &&
+      Math.min(rect.bottom, innerHeight) - Math.max(rect.top,0) >= innerHeight * .65;
+    if (!visible) {
+      clearTimeout(hintTimers.get(hint));
+      hintTimers.delete(hint);
+    } else if (!hintTimers.has(hint)) {
+      hintTimers.set(hint, setTimeout(() => {
+        hintTimers.delete(hint);
+        const bounds = scene.getBoundingClientRect();
+        if (!frame?.hidden && Math.min(bounds.bottom,innerHeight)-Math.max(bounds.top,0) >= innerHeight*.65)
+          hint.classList.add('hint-visible');
+      }, 180));
+    }
+  }
+}
+let snapActive = false;
+let previousScroll = scrollY;
+function snapTo(target) {
+  if (snapActive) return;
+  const start = scrollY;
+  const time = performance.now();
+  snapActive = true;
+  function move(now) {
+    const progress = reducedMotion.matches ? 1 : Math.min(1, (now - time) / 390);
+    scrollTo({top: start + (target-start) * ease(progress,0,1), behavior:'instant'});
+    if (progress < 1) requestAnimationFrame(move);
+    else {
+      previousScroll = scrollY;
+      snapActive = false;
+      updateScroll();
+    }
+  }
+  requestAnimationFrame(move);
+}
+
+function paintSnapScenes(height) {
+  const position = scrollY;
+  const forward = position > previousScroll;
+  if (!snapActive && forward) {
+    for (const scene of snapScenes) {
+      const top = scene.getBoundingClientRect().top;
+      if (top <= height * .75 && top + position - previousScroll > height * .75) {
+        snapTo(position + top);
+        break;
+      }
+    }
+  }
+  previousScroll = position;
+
+}
+
 function updateScroll(){
-  const height=intro.querySelector('.viewport').clientHeight;
-  paintIntro(Math.max(0,Math.min(1,-intro.getBoundingClientRect().top/(intro.offsetHeight-height))));
-  if(answer){
-    const section=chapters.question;
-    const step=Math.max(0,Math.min(3,Math.floor(-section.getBoundingClientRect().top/section.querySelector('.viewport').clientHeight+.001)));
-    showView(section,'question:'+ [answer,'unknown','discarded','explore'][step]);
+  const height = intro.querySelector('.viewport').clientHeight;
+  const section = chapters.question;
+  const viewport = section.querySelector('.viewport');
+  const top = section.getBoundingClientRect().top;
+  const travel = intro.offsetHeight - height;
+  const progress = Math.max(0, Math.min(1, -intro.getBoundingClientRect().top / travel));
+  paintIntro(progress);
+  if (progress < .985) {
+    clearTimeout(introTimer);
+    introTimer = undefined;
+    introPassed = false;
+    const questionFrame = view('question');
+    questionFrame.classList.remove('question-visible','question-ready');
+    clearTimeout(questionReadyTimer);
+  }
+  if (!introPassed && progress >= .999) {
+    if (top < 1) scrollTo({top: scrollY + top - 1, behavior: 'instant'});
+    if (!introTimer) introTimer = setTimeout(async () => {
+      introTimer = undefined;
+      introPassed = true;
+      snapTo(scrollY + section.getBoundingClientRect().top);
+    }, MOTION.introHold);
+  }
+  viewport.style.opacity = introPassed ? 1 : 0;
+  viewport.inert = !introPassed;
+  const questionFrame = view('question');
+  if (introPassed && !questionFrame.classList.contains('question-visible')) {
+    questionFrame.classList.add('question-visible');
+    clearTimeout(questionReadyTimer);
+    questionReadyTimer = setTimeout(() => questionFrame.classList.add('question-ready'), 1000);
+  }
+  if (answer && top > height * .5) {
+    clearTimeout(responseTimer);
+    responseTimer = undefined;
+    answer = undefined;
+    showView(section, 'question', false);
+  }
+  if (responseTimer && top < -height * .23 && !snapActive) {
+    scrollTo({top: scrollY + top + height * .23, behavior:'instant'});
+    previousScroll = scrollY;
+    return;
+  }
+  paintSnapScenes(height);
+  updateHints();
+  if (!purchaseEntered) {
+    const purchaseRect = chapters.purchases.getBoundingClientRect();
+    if (Math.min(purchaseRect.bottom,innerHeight)-Math.max(purchaseRect.top,0) >= innerHeight*.65) {
+      purchaseEntered = true;
+      const purchaseFrame = view('purchase');
+      purchaseFrame.classList.add('purchase-question-visible');
+      purchaseEntranceTimer = setTimeout(() => purchaseFrame.classList.add('purchase-form-visible'), 1000);
+    }
   }
 }
 let queued=false;
@@ -104,6 +240,51 @@ function preparePanel(frame){
   return group;
 }
 const percent=(el,key)=>parseFloat(el.style[key]);
+for(const frame of chapters.world.querySelectorAll('.frame')){
+  const parts=[...frame.children].filter(el=>el.matches('img[src*="worldmap"],.map-pin'));
+  if(!parts.length)continue;
+  const wrap=document.createElement('div');wrap.className='map-world';
+  parts[0].before(wrap);wrap.append(...parts);
+}
+async function zoomMap(frame, pin) {
+  const world = frame.querySelector('.map-world');
+  const detail = frame.querySelector('.panel-content');
+  const connector = frame.querySelector('.map-connector');
+  const panel = detail.querySelector('.panel');
+  const x = percent(pin, 'left') + percent(pin, 'width') / 2;
+  const y = percent(pin, 'top') + percent(pin, 'height') / 2;
+  const panelWidth = percent(panel, 'width');
+  const panelLeft = x < 50 ? 44 : 5;
+  const targetX = x < 50 ? 31 : 69;
+  const targetY = 50;
+  detail.style.translate = (panelLeft - percent(panel, 'left')) + '% 0';
+  const line = connector.querySelector('line');
+  line.setAttribute('x1', targetX);
+  line.setAttribute('y1', targetY);
+  line.setAttribute('x2', x < 50 ? panelLeft : panelLeft + panelWidth);
+  line.setAttribute('y2', Math.max(percent(panel, 'top'), Math.min(targetY, percent(panel, 'top') + percent(panel, 'height'))));
+  world.getAnimations().forEach(animation => animation.cancel());
+  world.style.transformOrigin = x + '% ' + y + '%';
+  // 세계 지도는 원래 크기를 유지해 전체화면에서 남북 경계가 잘리지 않도록 합니다.
+  const transform = 'translate(' + (targetX-x) + '%,' + (targetY-y) + '%) scale(2.4)';
+  const overlay = [detail, connector];
+  overlay.forEach(el => el.style.visibility = 'hidden');
+  world.style.transform = transform;
+  if (!reducedMotion.matches) {
+    const zoom = world.animate([{transform:'none'}, {transform}], {duration:1400,easing:'cubic-bezier(.45,0,.25,1)'});
+    await zoom.finished.catch(() => {});
+    if (zoom.playState !== 'finished' || frame.hidden) return;
+  }
+  overlay.forEach(el => {
+    el.style.visibility = '';
+    animate(el, [{opacity:0},{opacity:1}], 550);
+  });
+}
+function dismissHint(hint){
+  hint.classList.add('dismissed');
+  const frame=hint.closest('.frame');
+  if(frame&&frame.dataset.view==='map')frame.classList.add('pins-on');
+}
 for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutions .frame:has(.panel),#ecosystem .frame:has(.panel)')){
   const group=preparePanel(frame);
   if(!frame.closest('#world'))continue;
@@ -114,20 +295,33 @@ for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutio
   const py=Math.min(Math.max(y,percent(box,'top')),percent(box,'top')+percent(box,'height'));
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'line');
   svg.classList.add('map-connector');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
-  for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
+  for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','stroke-width':1.5,'vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
   svg.append(line);frame.insertBefore(svg,group);
+  const rowStep = (percent(labels[2],'top') - percent(labels[0],'top')) * .9;
+  const padding = percent(labels[0],'left') - percent(box,'left');
+  box.style.height = (percent(box,'height') + rowStep * 2) + '%';
+  const firstRowTop = percent(labels[0],'top');
+  labels.forEach((label, index) => {
+    label.style.top = (firstRowTop + Math.floor(index/2) * rowStep * 2) + '%';
+    if (index % 2) {
+      label.style.left = (percent(label,'left') - 2.1) + '%';
+      label.style.maxWidth = (percent(box,'left') + percent(box,'width') - padding - percent(label,'left')) + '%';
+      label.classList.add('map-value');
+    }
+  });
   const divider=document.createElement('i');divider.className='map-divider';
   divider.style.left=(percent(labels[1],'left')-1.6)+'%';divider.style.top=labels[0].style.top;
   divider.style.height=(percent(labels[4],'top')-percent(labels[0],'top')+1.8)+'%';group.append(divider);
 }
 
 const openCloset=view('closet:open');
-
 const garments=[...openCloset.querySelectorAll('.garment-hit')];
 function addImage(button,src){
   const img=new Image();img.alt='';img.src='images/'+src+'.png';button.prepend(img);
 }
-garments.forEach((b,i)=>{b.hidden=true;addImage(b,['4-3_shirt1','4-4_blouse1','4-5_jeans1'][i]);});
+garments.forEach((button, index) => {
+  addImage(button, ['4-3_shirt_clean', '4-4_blouse_clean', '4-5_jeans_clean'][index]);
+});
 for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()){
   const detail=view('ecosystem:'+i),layer=detail.querySelector('.dim-screen + img');
   b.style.left=(percent(layer,'left')+percent(view('ecosystem').firstElementChild,'left')-percent(detail.firstElementChild,'left'))+'%';
@@ -135,23 +329,75 @@ for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()
   addImage(b,['6-1_air','6-2_soil','6-3_ocean'][i]);
 }
 let opened=false;
+function fadeView(section,name,duration=700){
+  const current=section.querySelector('.frame:not([hidden])');
+  const next=view(name);
+  if(!current||!next||current===next)return;
+  if(reducedMotion.matches){current.hidden=true;next.hidden=false;updateHints();return;}
+  next.hidden=false;
+  next.style.opacity='0';
+  next.style.zIndex='2';
+  current.style.opacity='1';
+  current.style.zIndex='1';
+  current.inert=true;
+  const token=Symbol(name);
+  section._fadeToken=token;
+  current.animate([{opacity:1},{opacity:0}],{duration,easing:'ease',fill:'forwards'});
+  next.animate([{opacity:0},{opacity:1}],{duration,easing:'ease',fill:'forwards'});
+  updateHints();
+  setTimeout(()=>{
+    if(section._fadeToken!==token)return;
+    current.hidden=true;current.inert=false;current.style.opacity='';current.style.zIndex='';
+    next.style.opacity='';next.style.zIndex='';
+    updateHints();
+  },duration+30);
+}
 function openWardrobe(){
-  showView(chapters.wardrobe,'closet:open');
-  if(opened)return;
+  fadeView(chapters.wardrobe,'closet:open');
   opened=true;
-  setTimeout(()=>garments.forEach(b=>b.hidden=false),MOTION.closetWait);
+  updateHints();
 }
 function moveFrom(el,source,duration){
   const end=el.getBoundingClientRect();
   const dx=source.left+source.width/2-end.left-end.width/2,dy=source.top+source.height/2-end.top-end.height/2;
   animate(el,[{transform:'translate('+dx+'px,'+dy+'px) scale('+source.width/end.width+','+source.height/end.height+')'},{transform:'none'}],duration);
 }
+for (const frame of chapters.wardrobe.querySelectorAll('[data-view$="-time"]')) {
+  frame.querySelectorAll('.copy').forEach(label => {
+    if (parseFloat(label.style.left) >= 77) label.classList.add('duration-value');
+  });
+  const rules = [...frame.querySelectorAll('.rule')];
+  rules.forEach((rule,index) => {
+    const previous = rules[index-1];
+    if (index === rules.length-1 || (previous && Math.abs(parseFloat(rule.style.top)-parseFloat(previous.style.top)) < .5)) rule.remove();
+  });
+}
+for (const frame of chapters.wardrobe.querySelectorAll('[data-view^="closet:"]:has(img[src$="4-water2.png"])')) {
+  const bottleGroup = frame.querySelector('img[src$="4-water2.png"]');
+  const block = frame.querySelectorAll('img[src$="4-water3.png"]')[1];
+  const x = percent(bottleGroup,'left') + percent(bottleGroup,'width');
+  const blockX = percent(block,'left')+percent(block,'width')/2;
+  const blockY = percent(block,'top');
+  const marks = [
+    ['box',x-.8,32.5,.8,4.2], ['line',x,34.6,5.2,0],
+    ['box',percent(block,'left'),blockY,percent(block,'width'),percent(block,'height')],
+    ['line',blockX,48,0,blockY-48]
+  ];
+  marks.forEach(([kind,left,top,width,height]) => {
+    const mark = document.createElement('div');
+    mark.className = 'placed water-mark water-mark-'+kind;
+    mark.setAttribute('aria-hidden','true');
+    Object.assign(mark.style,{left:left+'%',top:top+'%',width:width+'%',height:height+'%'});
+    frame.append(mark);
+  });
+}
 function garmentDetails(key,button){
   const start=button.getBoundingClientRect();
+  openCloset.classList.add('closet-dimmed');
   const frame=view('closet:'+key);
-  showView(chapters.wardrobe,frame.dataset.view);
-  if(key.endsWith('-time'))return;
-  if(button.matches('.garment-hit'))moveFrom(frame.querySelector('.outline + img'),start,MOTION.slide);
+  showView(chapters.wardrobe,frame.dataset.view,false);
+  if (!button.matches('.garment-hit')) return;
+  moveFrom(frame.querySelector('.outline + img'),start,MOTION.slide);
   const groups=['img[src$="water1.png"]','.size-28:first-of-type','img[src$="water2.png"]','.size-28','img[src$="water3.png"]','.size-36','.size-36 span'];
   const labels=frame.querySelectorAll('.size-28');
   groups.forEach((selector,i)=>{
@@ -173,31 +419,86 @@ function openDetail(section,name,i){
   }
 }
 const baseViews={world:'map',wardrobe:'closet:open',ecosystem:'ecosystem',solutions:'solutions'};
-function activeHint(){return null;}
+for (const section of [chapters.world]) {
+  for (const frame of section.querySelectorAll('.frame[data-view*=":"]')) {
+    if (frame.dataset.view === 'closet:open') continue;
+    const exit=document.createElement('button');
+    exit.type='button';exit.className='placed detail-exit';exit.textContent='×';
+    exit.setAttribute('aria-label','나가기');exit.dataset.action='exit-detail';
+    exit.style.cssText='left:94%;top:4%;width:4%;height:7%';
+    frame.append(exit);
+  }
+}
+for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view$="-time"]')) {
+  const titles=frame.querySelectorAll('.size-60');
+  const english=frame.querySelector('.size-24');
+  if(titles.length>1){titles[titles.length-1].style.left='18.5%';titles[titles.length-1].style.top='84.3%';}
+  if(english){english.style.left='27.8%';english.style.top='87.8%';}
+  const pointer=frame.querySelector('.callout-line');
+  if(pointer){pointer.style.left='32%';pointer.style.width='17.7%';}
+}
+// 상세 글을 닫을 때 왼쪽 사진이 처음 있던 자리로 되돌아갑니다.
+function backTo(section){
+  const current=section.querySelector('.frame:not([hidden])');
+  const index=Number(current.dataset.view.split(':')[1]);
+  const base=view(baseViews[section.id]);
+  const target=section.id==='ecosystem'?base.firstElementChild:base.querySelectorAll('img')[index];
+  const source=current.firstElementChild.getBoundingClientRect();
+  showView(section,baseViews[section.id]);
+  moveFrom(target,source,MOTION.slide);
+}
+async function closeMap() {
+  const section = chapters.world;
+  const current = section.querySelector('.frame:not([hidden])');
+  if (current.dataset.view === 'map') return;
+  const world = current.querySelector('.map-world');
+  current.querySelectorAll('.panel-content,.map-connector').forEach(el => el.style.visibility = 'hidden');
+  if (!reducedMotion.matches) {
+    const zoom = world.animate([{transform:getComputedStyle(world).transform},{transform:'none'}],
+      {duration:600,easing:'ease-in-out',fill:'forwards'});
+    await zoom.finished.catch(() => {});
+    if (zoom.playState !== 'finished' || current.hidden) return;
+  }
+  showView(section,'map');
+}
+function activeHint(section){return [...section.querySelectorAll('.overlay-hint:not(.dismissed):not([hidden])')].find(el=>el.getClientRects().length && el.classList.contains('hint-visible'));}
 document.addEventListener('click',event=>{
   const section=event.target.closest('section') || [...Object.values(chapters)].find(s=>{const b=s.getBoundingClientRect();return b.height&&event.clientY>=b.top&&event.clientY<b.bottom;});
   if(!section)return;
-  const hint=activeHint(section);
-  if(hint){
-    if(!hint.contains(event.target))hint.classList.add('dismissed');
+  const clickedAction=event.target.closest('[data-action]')?.dataset.action;
+  if(clickedAction==='exit-detail'){
+    if(section===chapters.world)closeMap();
+    else if(section===chapters.wardrobe)showView(section,'closet:open',false);
+    else backTo(section);
     return;
   }
-  const button=event.target.closest('[data-action]'),action=button?.dataset.action || '';
+  const hint=activeHint(section);
+  const actionTarget=event.target.closest('[data-action]');
+  const action=actionTarget?.dataset.action || '';
+  if(hint){
+    if(!hint.contains(event.target))dismissHint(hint);
+    if(!action.startsWith('country-'))return;
+  }
+  const button=actionTarget;
   if(action==='yes'||action==='no'){
-    answer=action;section.classList.add('answered');updateScroll();
+    playQuestion(action);
   }else if(action==='map'){
-    button.disabled=true;
-    button.setAttribute('aria-pressed','true');
-    chapters.world.scrollIntoView({behavior:reducedMotion.matches?'auto':'smooth',block:'start'});
+    // 마지막 질문의 '예'는 다음 장면(세계지도)으로 부드럽게 넘어갑니다.
+    snapTo(scrollY + chapters.world.getBoundingClientRect().top);
   }else if(action==='open')openWardrobe();
   else if(action.startsWith('garment-'))garmentDetails(action.slice(8),button);
-  else if(action.startsWith('country-'))showView(section,'map:'+action.slice(8));
-  else if(action==='eco-back'||action==='role-back')showView(section,baseViews[section.id]);
+  else if(action.startsWith('country-')){
+    const next=view('map:'+action.slice(8));
+    showView(section,'map:'+action.slice(8));
+    zoomMap(next,button);
+  }
+  else if(action==='eco-back'||action==='role-back')backTo(section);
   else if(action.startsWith('eco-'))openDetail(section,'ecosystem',action.slice(4));
   else if(action.startsWith('role-'))openDetail(section,'solutions',action.slice(5));
   else if(section.id in baseViews && !button){
     const current=section.querySelector('.frame:not([hidden])');
-    if(current.dataset.view.includes(':') && current!==openCloset)showView(section,baseViews[section.id]);
+    if(section === chapters.world) closeMap();
+    else if(current.dataset.view.includes(':') && current!==openCloset)showView(section,baseViews[section.id]);
   }
 });
 document.addEventListener('keydown',event=>{
@@ -205,34 +506,26 @@ document.addEventListener('keydown',event=>{
   const section=document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('section');
   if(!section)return;
   const hint=activeHint(section);
-  if(hint)hint.classList.add('dismissed');
+  if(hint)dismissHint(hint);
+  else if(section === chapters.world) closeMap();
   else if(section.id in baseViews && (section!==chapters.wardrobe||opened))showView(section,baseViews[section.id]);
 });
 function fillReceipt(counts) {
-  const fields = chapters.receipt.querySelector('.receipt-numbers');
-  fields.replaceChildren();
-  function number(x,y,value,total=false) {
-    const field = document.createElement('output');
-    field.style.left = x+'%';
-    field.style.top = y+'%';
-    if (total) field.className='sum';
-    field.textContent = value;
-    fields.append(field);
-  }
-  const prices = [35000,27000,6000];
-  const months = [5,6,3];
-  const format = value => value.toLocaleString('ko-KR');
-  counts.forEach((count,i) => {
-    number(40,24.35+i*3.19,count);
-    number(88.4,24.35+i*3.19,format(prices[i]*count)+'원');
-    number(39.1,68.84+i*2.71,count);
-    number(87.9,68.84+i*2.71,months[i]*count);
+  const prices=[35000,27000,6000], months=[5,6,3];
+  const format=value=>value.toLocaleString('ko-KR');
+  const purchaseRows=[...chapters.receipt.querySelectorAll('.purchase-row')];
+  const timeRows=[...chapters.receipt.querySelectorAll('.decomposition-row')];
+  counts.forEach((count,i)=>{
+    purchaseRows[i].querySelector('[data-count]').textContent=format(count);
+    purchaseRows[i].querySelector('[data-subtotal]').textContent=format(prices[i]*count)+'원';
+    timeRows[i].querySelector('[data-time-count]').textContent=format(count);
+    timeRows[i].querySelector('[data-time-subtotal]').textContent=format(months[i]*count)+'개월';
   });
-  number(89.5,34.3,format(counts.reduce((s,n,i)=>s+n*prices[i],0)),true);
-  number(88.5,59.0,'70,939',true);
-  number(89.5,77.4,(counts.reduce((s,n,i)=>s+n*months[i],0)/12).toFixed(2),true);
-}
-const form=document.querySelector('#purchase-form');
+  const total=counts.reduce((sum,n,i)=>sum+n*prices[i],0);
+  const totalMonths=counts.reduce((sum,n,i)=>sum+n*months[i],0);
+  chapters.receipt.querySelector('[data-receipt-total]').textContent=format(total)+'원';
+  chapters.receipt.querySelector('[data-receipt-time-total]').textContent=(totalMonths/12).toFixed(2)+'년';
+}const form=document.querySelector('#purchase-form');
 const inputs=[...form.querySelectorAll('input')];
 const complete=form.querySelector('button');
 function validate(){complete.hidden=!inputs.every(el=>el.value!==''&&el.validity.valid);}
@@ -252,6 +545,18 @@ form.addEventListener('submit',event=>{
     clearInterval(timer);calculating=false;
     // 같은 S5 위치에 영수증을 펼칩니다. 다음 생태계 장면까지는 일반 스크롤입니다.
     chapters.receipt.hidden=false;
+    chapters.receipt.classList.remove('receipt-printed','receipt-printing');
+    chapters.receipt.querySelector('.overlay-hint').classList.remove('dismissed');
+    const startReceiptPrint=()=>{
+      chapters.receipt.classList.add('receipt-printing');
+      setTimeout(()=>chapters.receipt.classList.add('receipt-printed'),7600);
+    };
+    if('IntersectionObserver' in window){
+      const printObserver=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting)){startReceiptPrint();printObserver.disconnect();}
+      },{threshold:.08});
+      printObserver.observe(chapters.receipt);
+    }else startReceiptPrint();
     chapters.purchases.hidden=true;
   },MOTION.loadingTick);
 });
