@@ -522,13 +522,14 @@ for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view^="close
   frame.append(exit);
 }
 // 상세 패널의 닫기 버튼을 해당 패널의 우측 상단 모서리에 고정합니다.
-for (const frame of document.querySelectorAll('#world .frame[data-view*=":"], #ecosystem .frame[data-view*=":"], #solutions .frame[data-view*=":"]')) {
-  const panel = frame.querySelector('.panel');
-  const exit = frame.querySelector('.detail-exit');
-  if (!panel || !exit) continue;
-  const left = percent(panel,'left') + percent(panel,'width') - percent(exit,'width');
-  exit.style.left = left + '%';
-  exit.style.top = panel.style.top;
+for (const exit of document.querySelectorAll('.frame .detail-exit')) {
+  const frame = exit.closest('.frame');
+  const box = frame?.querySelector('.panel, .outline');
+  if (!box) continue;
+  const centerX = percent(box,'left') + percent(box,'width');
+  const centerY = percent(box,'top');
+  exit.style.left = (centerX - percent(exit,'width') / 2) + '%';
+  exit.style.top = (centerY - percent(exit,'height') / 2) + '%';
 }
 for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view$="-time"]')) {
   const base=view(frame.dataset.view.replace(/-time$/,''));
