@@ -870,3 +870,6 @@ html,body { width:100%; overflow-x:clip; }
 }
 
 #solutions [data-view="solutions"] > img.role-hover { transform:scale(1.045) !important; }
+
+/* 주석 반영: 물 사용량 도식의 빨간 연결선을 제거 */
+#wardrobe .water-mark-line { display:none !important; }
