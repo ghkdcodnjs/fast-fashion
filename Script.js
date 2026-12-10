@@ -627,3 +627,101 @@ form.addEventListener('submit',event=>{
     chapters.purchases.hidden=true;
   },MOTION.loadingTick);
 });
+
+/* 주석 선택 지원: 화면 요소를 역할별 DOM 대상으로 식별하고, 가상 선/화살표도 실제 노드로 제공합니다. */
+(function enableElementAnnotations(){
+  const style=document.createElement('style');
+  style.id='annotation-target-styles';
+  style.textContent=`
+    .arrow::after,.map-pin::before,.map-pin::after,.alert-location::after,
+    .callout-line::before,.callout-line::after,
+    #receipt .receipt-paper::after,#receipt .printer-shell::before { content:none !important; display:none !important; }
+    .arrow-mark { display:block; width:1.6cqw; height:1.6cqw; margin:auto; border-top:.14cqw solid white; border-right:.14cqw solid white; transform:rotate(45deg); }
+    .arrow.back .arrow-mark { transform:rotate(-135deg); }
+    #wardrobe .arrow .arrow-mark { animation:arrow-nudge 1.5s ease-in-out infinite; }
+    .map-pin-glow { position:absolute; inset:-70%; border-radius:50%; background:radial-gradient(circle,#ff2a2aaa,transparent 65%); animation:alert-flash .9s ease-in-out infinite alternate; pointer-events:auto; }
+    .map-pin-dot { position:absolute; inset:31%; background:white; border:.14cqw solid #f43839; border-radius:50%; box-shadow:0 0 .7cqw .19cqw #ef1717; transition:transform 1s var(--ease); }
+    .map-pin:is(:hover,:focus-visible) .map-pin-dot { transform:scale(1.45); }
+    #world .frame[data-view="map"]:not(.pins-on) .map-pin-glow { display:block; }
+    #world .frame[data-view="map"]:not(.pins-on) .map-pin-dot { border-width:.42cqw; box-sizing:border-box; }
+    .callout-segment { position:absolute; top:0; height:max(.5px,.064cqw); background:#aaa; pointer-events:auto; }
+    .callout-segment.horizontal { right:0; width:55%; }
+    .callout-segment.diagonal { right:55%; width:64%; transform-origin:right center; transform:rotate(-45deg); }
+    #ecosystem .callout-segment { display:none; }
+    #ecosystem .callout-line { background:#aaa; clip-path:polygon(0 99%,45% 0,100% 0,100% 2%,45% 2%,0 100%); }
+    .alert-ring { display:block; width:100%; height:100%; box-sizing:border-box; border:clamp(12px,1.95vmin,24px) solid #ff2626; border-radius:50%; box-shadow:0 0 16px #ff2626e0,0 0 38px 10px #ff262680,inset 0 0 15px #ff262680; animation:atacama-alert 333ms ease-in-out infinite alternate; pointer-events:auto; }
+    .receipt-scanline-layer { position:absolute; inset:0; pointer-events:none; opacity:.15; background:repeating-linear-gradient(0deg,transparent 0 5px,#000 6px); mix-blend-mode:multiply; }
+    .printer-inset { position:absolute; left:6%; right:6%; top:10px; height:19px; border-radius:4px; background:linear-gradient(#090a0b,#313436 45%,#080909); box-shadow:inset 0 2px 3px #fff5; }
+    .annotation-target-stroke { cursor:crosshair; }
+    @media(prefers-reduced-motion:reduce){ #wardrobe .arrow .arrow-mark{animation:none;} }
+  `;
+  document.head.append(style);
+
+  const counters=new Map();
+  const slug=value=>String(value||'').normalize('NFKD').replace(/[^a-zA-Z0-9가-힣_-]+/g,'-').replace(/^-|-$/g,'').slice(0,38).toLowerCase();
+  function typeOf(el){
+    const tag=el.tagName.toLowerCase(), cls=typeof el.className==='string'?el.className:'';
+    if(tag==='button'||tag==='input'||tag==='select'||tag==='textarea')return 'button';
+    if(tag==='img'||tag==='svg'||tag==='picture'||el.getAttribute('role')==='img')return 'image';
+    if(/callout-line|outline|stroke|rule|separator|divider|connector|arrow-mark|alert-ring|printer-inset/.test(cls))return 'stroke';
+    if(/panel|hint-band|hint|caption|textbox|text-box/.test(cls))return 'text-box';
+    if(/^(h[1-6]|p|label|output|blockquote|dt|dd)$/.test(tag)||/copy|title|caption|label|text/.test(cls))return 'text';
+    if(/^(section|article|aside|main|nav|header|footer)$/.test(tag))return 'section';
+    return 'element';
+  }
+  function labelOf(el,type){
+    const direct=[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.nodeValue).join(' ').replace(/\\s+/g,' ').trim();
+    return (el.getAttribute('aria-label')||el.getAttribute('alt')||direct||el.getAttribute('data-action')||el.classList?.[0]||el.tagName.toLowerCase()).slice(0,90);
+  }
+  function anchorOf(el){
+    const section=el.closest('section[id]')?.id||'page';
+    const viewName=el.closest('[data-view]')?.getAttribute('data-view');
+    return slug(viewName||section)||'page';
+  }
+  function annotate(el){
+    if(!(el instanceof Element)||el.hasAttribute('data-annotation-id'))return;
+    const type=typeOf(el), label=labelOf(el,type), base=anchorOf(el)+'.'+type+'.'+(slug(label)||'item');
+    const n=(counters.get(base)||0)+1;counters.set(base,n);
+    el.dataset.annotationId=base+'.'+n;
+    el.dataset.annotationType=type;
+    el.dataset.annotationLabel=label;
+    el.dataset.annotationSelectable='true';
+    if(type==='stroke')el.classList.add('annotation-target-stroke');
+  }
+  function annotateTree(root){
+    if(root instanceof Element){annotate(root);root.querySelectorAll('*').forEach(annotate);return;}
+    root.querySelectorAll('main, main *').forEach(annotate);
+  }
+  function addSpan(parent,className,label){
+    const classes=className.split(' ');\n    if([...parent.children].some(child=>classes.every(name=>child.classList.contains(name))))return;
+    const span=document.createElement('span');
+    span.className=className;span.setAttribute('aria-hidden','true');
+    span.dataset.annotationLabel=label;
+    parent.append(span);
+  }
+  function addVisualTargets(root=document){
+    root.querySelectorAll('.arrow').forEach(el=>addSpan(el,'arrow-mark','화살표 stroke'));
+    root.querySelectorAll('.map-pin').forEach(el=>{
+      addSpan(el,'map-pin-glow','지도 위치 발광');
+      addSpan(el,'map-pin-dot','지도 위치 점');
+    });
+    root.querySelectorAll('.callout-line:not(#ecosystem .callout-line)').forEach(el=>{
+      addSpan(el,'callout-segment horizontal','연결선 가로 stroke');
+      addSpan(el,'callout-segment diagonal','연결선 대각 stroke');
+    });
+    root.querySelectorAll('.alert-location').forEach(el=>addSpan(el,'alert-ring','아타카마 경고 링 stroke'));
+    root.querySelectorAll('#receipt .receipt-paper').forEach(el=>addSpan(el,'receipt-scanline-layer','영수증 스캔 라인 질감'));
+    root.querySelectorAll('#receipt .printer-shell').forEach(el=>addSpan(el,'printer-inset','프린터 상단 stroke/장식'));
+  }
+
+  addVisualTargets();
+  annotateTree(document.querySelector('main'));
+  const observer=new MutationObserver(records=>{
+    for(const record of records)for(const node of record.addedNodes){
+      if(!(node instanceof Element))continue;
+      addVisualTargets(node);
+      annotateTree(node);
+    }
+  });
+  observer.observe(document.querySelector('main'),{childList:true,subtree:true});
+})();
