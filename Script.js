@@ -492,7 +492,7 @@ function openDetail(section,name,i){
   if(name==='ecosystem'){
     // 전체 단면 이미지와 오버레이를 따로 이동시키면 같은 이미지가 두 장 겹쳐 보입니다.
     // 상세 화면은 한 장만 고정해 보여주고, 선택 영역의 시각 라벨만 좌우로 움직입니다.
-    const selected=frame.querySelector('.copy');
+    const selected=frame.querySelector('[data-action="eco-back"]');
     if(selected)selected.animate(
       [{translate:'0 0'},{translate:'8px 0'},{translate:'0 0'}],
       {duration:900,iterations:3,easing:'ease-in-out'}
