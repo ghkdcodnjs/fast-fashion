@@ -393,6 +393,7 @@ for (const frame of chapters.wardrobe.querySelectorAll('[data-view^="closet:"]:h
 }
 function garmentDetails(key,button){
   const start=button.getBoundingClientRect();
+  const pickedFromCloset=button.matches('.garment-hit');
   openCloset.classList.add('closet-dimmed');
   const frame=view('closet:'+key);
   frame.classList.remove('wardrobe-panel-revealed','wardrobe-left-ready');
@@ -405,19 +406,24 @@ function garmentDetails(key,button){
     if(parseFloat(el.style.left)<50)el.classList.add('wardrobe-left-label');
   });
   showView(chapters.wardrobe,frame.dataset.view,false);
-  if (!button.matches('.garment-hit')) return;
-  moveFrom(frame.querySelector('.outline + img'),start,MOTION.slide);
+  if(pickedFromCloset){
+    moveFrom(frame.querySelector('.outline + img'),start,MOTION.slide);
+    if(reducedMotion.matches)frame.classList.add('wardrobe-left-ready');
+  }else frame.classList.add('wardrobe-left-ready');
+
   const groups=['img[src$="water1.png"]','.size-28:first-of-type','img[src$="water2.png"]','.size-28','img[src$="water3.png"]','.size-36','.size-36 span'];
   const labels=frame.querySelectorAll('.size-28');
-  const revealDelay=reducedMotion.matches?0:MOTION.slide+350;
-  setTimeout(()=>{
-    if(frame.hidden)return;
-    frame.classList.add('wardrobe-left-ready');
-  },reducedMotion.matches?0:MOTION.slide);
+  const revealDelay=reducedMotion.matches?0:(pickedFromCloset?MOTION.slide+350:260);
+  if(pickedFromCloset&&!reducedMotion.matches){
+    setTimeout(()=>{
+      if(!frame.hidden)frame.classList.add('wardrobe-left-ready');
+    },MOTION.slide);
+  }
   setTimeout(()=>{
     if(frame.hidden)return;
     frame.classList.remove('wardrobe-panel-pending');
     frame.classList.add('wardrobe-panel-revealed');
+    if(!pickedFromCloset)return;
     groups.forEach((selector,i)=>{
       const elements=i===1?[labels[0]]:i===3?[labels[1]]:frame.querySelectorAll(selector);
       for(const el of elements)animate(el,[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],700,(i+1)*MOTION.waterStep);
