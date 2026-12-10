@@ -298,6 +298,77 @@ body { font-synthesis: none; }
 #purchases [data-view="purchase"].purchase-question-visible > .copy { opacity: 1; }
 #purchases [data-view="purchase"].purchase-form-visible #purchase-form { opacity: 1; }
 [data-view="purchase"].purchase-form-visible #purchase-form button { pointer-events: auto; }
-[data-action="garment-0"].garment-hit { translate: 5px 20px; scale: 1.03; }
+[data-action="garment-0"].garment-hit { translate: 5px 20px; scale: 1.04; }
 [data-action="garment-1"].garment-hit { translate: 0 2px; scale: .95; }
-[data-action="garment-2"].garment-hit { translate: -5px 3px; scale: 1.02; }
+[data-action="garment-2"].garment-hit { translate: -5px 3px; scale: .98; }
+
+
+/* 이번 반영: 지도 세부정보, 옷장 호버, 공통 나가기, 편집 가능한 영수증 */
+#world .map-world .map-connector { z-index: 0; }
+#world .map-world .map-pin { z-index: 1; }
+#wardrobe .arrow.back { top: 43.0556% !important; }
+#wardrobe [data-view^="closet:"]:not([data-view$="-time"]) .size-36 {
+  color: #ff5252;
+  text-shadow: 0 0 .45cqw #ff2222, 0 0 1cqw #ff222277;
+  border-bottom: max(1px,.16cqw) solid #ff3c3c;
+  padding-bottom: .25cqw;
+}
+.detail-exit {
+  z-index: 12;
+  border: max(1px,.12cqw) solid rgba(255,255,255,.8);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(20,20,20,.8);
+  font-size: clamp(18px,2.6cqw,36px);
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  transition: background-color .5s ease, color .5s ease, transform .5s ease;
+}
+.detail-exit:hover,.detail-exit:focus-visible { background:#fff; color:#141414; transform:scale(1.08); }
+#wardrobe [data-view="closet"] > .artwork:first-child { transition:filter .25s ease; }
+#wardrobe [data-view="closet"]:has(.hotspot:is(:hover,:focus-visible)) > .artwork:first-child {
+  animation: closet-hover-glow .8s ease-in-out infinite alternate;
+}
+@keyframes closet-hover-glow {
+  from { filter: drop-shadow(0 0 .35cqw #ff2727) drop-shadow(0 0 .8cqw #ff272788); }
+  to { filter: drop-shadow(0 0 .75cqw #ff2525) drop-shadow(0 0 1.8cqw #ff2525cc); }
+}
+#receipt .receipt-paper {
+  container-type:inline-size;
+  width:61.714%;
+  margin:0 auto;
+  padding:3.2cqw 3.6cqw 4cqw;
+  color:#111;
+  background:
+    repeating-linear-gradient(0deg,rgba(20,15,8,.018) 0 1px,transparent 1px 5px),
+    linear-gradient(105deg,#fbf8ef,#eee9dd);
+  border:1px solid #c7c0b4;
+  box-shadow:0 1.2cqw 3cqw #0009;
+  font-family:ui-monospace,Menlo,monospace;
+}
+#receipt .receipt-header { display:flex; justify-content:space-between; align-items:center; gap:2cqw; }
+#receipt .receipt-title { margin:0; font-size:clamp(17px,3cqw,38px); line-height:.95; font-weight:900; letter-spacing:.025em; }
+#receipt .receipt-tagline { margin:.8cqw 0 0; font-size:clamp(10px,1.25cqw,17px); letter-spacing:.02em; }
+#receipt .receipt-globe { width:9cqw; height:9cqw; fill:#111; stroke:#111; stroke-width:2; }
+#receipt .receipt-globe circle { fill:none; }
+#receipt .receipt-rule { border-top:.16cqw dashed #333; margin:1.6cqw 0; }
+#receipt .receipt-meta { display:grid; gap:.35cqw; font-size:clamp(11px,1.35cqw,18px); }
+#receipt .receipt-meta div { display:grid; grid-template-columns:17% 1fr; }
+#receipt .receipt-meta span { font-weight:800; }
+#receipt .receipt-section-title { display:flex; align-items:center; gap:1.2cqw; margin:1.5cqw 0 .6cqw; font-size:clamp(15px,2cqw,26px); }
+#receipt .receipt-section-title svg { width:6cqw; height:4cqw; fill:none; stroke:#111; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+#receipt .receipt-table-head,#receipt .receipt-row { display:grid; grid-template-columns:1.25fr .78fr 1.15fr 1.25fr; align-items:center; gap:.6cqw; }
+#receipt .receipt-table-head { border-top:.14cqw solid #222; border-bottom:.14cqw solid #222; padding:.7cqw 0; font-size:clamp(11px,1.35cqw,18px); font-weight:800; }
+#receipt .receipt-table-head span:not(:first-child),#receipt .receipt-row > span:not(:first-child) { text-align:right; }
+#receipt .receipt-row { min-height:5.8cqw; border-bottom:1px solid #c7c0b4; font-size:clamp(12px,1.55cqw,20px); }
+#receipt .receipt-item { display:flex; align-items:center; gap:.6cqw; font-weight:700; }
+#receipt .receipt-item svg { width:3.8cqw; height:3.8cqw; fill:none; stroke:#111; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+#receipt .receipt-total { display:flex; justify-content:space-between; align-items:center; padding:1.3cqw 0; border-bottom:.2cqw solid #222; font-size:clamp(13px,1.7cqw,22px); }
+#receipt .receipt-total strong { font-size:1.3em; }
+#receipt .receipt-stats { display:grid; grid-template-columns:1fr 1fr; gap:1cqw; padding-top:1.3cqw; }
+#receipt .receipt-stats div { display:flex; flex-direction:column; gap:.5cqw; }
+#receipt .receipt-stats span { font-size:clamp(10px,1.15cqw,15px); }
+#receipt .receipt-stats strong { font-size:clamp(14px,2cqw,26px); }
+.pill { transition-duration:.5s !important; }
+@media(prefers-reduced-motion:reduce){#wardrobe [data-view="closet"]:has(.hotspot:is(:hover,:focus-visible)) > .artwork:first-child{animation:none;}}

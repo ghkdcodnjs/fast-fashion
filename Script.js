@@ -265,7 +265,8 @@ async function zoomMap(frame, pin) {
   line.setAttribute('y2', Math.max(percent(panel, 'top'), Math.min(targetY, percent(panel, 'top') + percent(panel, 'height'))));
   world.getAnimations().forEach(animation => animation.cancel());
   world.style.transformOrigin = x + '% ' + y + '%';
-  const transform = 'translate(' + (targetX-x) + '%,' + (targetY-y) + '%) scale(2.4)';
+  // 세계 지도는 원래 크기를 유지해 전체화면에서 남북 경계가 잘리지 않도록 합니다.
+  const transform = 'none';
   const overlay = [detail, connector];
   overlay.forEach(el => el.style.visibility = 'hidden');
   world.style.transform = transform;
@@ -295,12 +296,13 @@ for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutio
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'line');
   svg.classList.add('map-connector');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
   for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','stroke-width':1.5,'vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
-  svg.append(line);frame.insertBefore(svg,group);
+  svg.append(line);world.insertBefore(svg,world.children[1] || null);
   const rowStep = (percent(labels[2],'top') - percent(labels[0],'top')) * .9;
   const padding = percent(labels[0],'left') - percent(box,'left');
   box.style.height = (percent(box,'height') + rowStep * 2) + '%';
+  const firstRowTop = percent(labels[0],'top');
   labels.forEach((label, index) => {
-    label.style.top = (percent(label,'top') + Math.floor(index/2) * rowStep) + '%';
+    label.style.top = (firstRowTop + Math.floor(index/2) * rowStep * 2) + '%';
     if (index % 2) {
       label.style.left = (percent(label,'left') - 2.1) + '%';
       label.style.maxWidth = (percent(box,'left') + percent(box,'width') - padding - percent(label,'left')) + '%';
@@ -417,6 +419,24 @@ function openDetail(section,name,i){
   }
 }
 const baseViews={world:'map',wardrobe:'closet:open',ecosystem:'ecosystem',solutions:'solutions'};
+for (const section of [chapters.world,chapters.wardrobe,chapters.ecosystem,chapters.solutions]) {
+  for (const frame of section.querySelectorAll('.frame[data-view*=":"]')) {
+    if (frame.dataset.view === 'closet:open') continue;
+    const exit=document.createElement('button');
+    exit.type='button';exit.className='placed detail-exit';exit.textContent='×';
+    exit.setAttribute('aria-label','나가기');exit.dataset.action='exit-detail';
+    exit.style.cssText='left:94%;top:4%;width:4%;height:7%';
+    frame.append(exit);
+  }
+}
+for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view$="-time"]')) {
+  const titles=frame.querySelectorAll('.size-60');
+  const english=frame.querySelector('.size-24');
+  if(titles.length>1){titles[titles.length-1].style.left='18.5%';titles[titles.length-1].style.top='84.3%';}
+  if(english){english.style.left='27.8%';english.style.top='87.8%';}
+  const pointer=frame.querySelector('.callout-line');
+  if(pointer){pointer.style.left='32%';pointer.style.width='17.7%';}
+}
 // 상세 글을 닫을 때 왼쪽 사진이 처음 있던 자리로 되돌아갑니다.
 function backTo(section){
   const current=section.querySelector('.frame:not([hidden])');
@@ -445,6 +465,13 @@ function activeHint(section){return [...section.querySelectorAll('.overlay-hint:
 document.addEventListener('click',event=>{
   const section=event.target.closest('section') || [...Object.values(chapters)].find(s=>{const b=s.getBoundingClientRect();return b.height&&event.clientY>=b.top&&event.clientY<b.bottom;});
   if(!section)return;
+  const clickedAction=event.target.closest('[data-action]')?.dataset.action;
+  if(clickedAction==='exit-detail'){
+    if(section===chapters.world)closeMap();
+    else if(section===chapters.wardrobe)showView(section,'closet:open',false);
+    else backTo(section);
+    return;
+  }
   const hint=activeHint(section);
   if(hint){
     if(!hint.contains(event.target))dismissHint(hint);
@@ -482,28 +509,17 @@ document.addEventListener('keydown',event=>{
   else if(section.id in baseViews && (section!==chapters.wardrobe||opened))showView(section,baseViews[section.id]);
 });
 function fillReceipt(counts) {
-  const fields = chapters.receipt.querySelector('.receipt-numbers');
-  fields.replaceChildren();
-  function number(x,y,value,total=false) {
-    const field = document.createElement('output');
-    field.style.left = x+'%';
-    field.style.top = y+'%';
-    if (total) field.className='sum';
-    field.textContent = value;
-    fields.append(field);
-  }
-  const prices = [35000,27000,6000];
-  const months = [5,6,3];
-  const format = value => value.toLocaleString('ko-KR');
-  counts.forEach((count,i) => {
-    number(40,24.35+i*3.19,count);
-    number(88.4,24.35+i*3.19,format(prices[i]*count)+'원');
-    number(39.1,68.84+i*2.71,count);
-    number(87.9,68.84+i*2.71,months[i]*count);
+  const prices=[35000,27000,6000], months=[5,6,3];
+  const format=value=>value.toLocaleString('ko-KR');
+  const rows=[...chapters.receipt.querySelectorAll('.receipt-row')];
+  counts.forEach((count,i)=>{
+    rows[i].querySelector('[data-count]').textContent=format(count);
+    rows[i].querySelector('[data-subtotal]').textContent=format(prices[i]*count)+'원';
+    
   });
-  number(89.5,34.3,format(counts.reduce((s,n,i)=>s+n*prices[i],0)),true);
-  number(88.5,59.0,'70,939',true);
-  number(89.5,77.4,(counts.reduce((s,n,i)=>s+n*months[i],0)/12).toFixed(2),true);
+  chapters.receipt.querySelector('[data-receipt-total]').textContent=format(counts.reduce((sum,n,i)=>sum+n*prices[i],0))+'원';
+  chapters.receipt.querySelector('[data-receipt-water]').textContent='70,939L';
+  chapters.receipt.querySelector('[data-receipt-time]').textContent=(counts.reduce((sum,n,i)=>sum+n*months[i],0)/12).toFixed(2)+'년';
 }
 const form=document.querySelector('#purchase-form');
 const inputs=[...form.querySelectorAll('input')];

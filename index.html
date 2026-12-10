@@ -241,7 +241,7 @@
 <section id="wardrobe" class="chapter " aria-label="옷 한 벌에 쓰이는 자원"><div class="viewport"><div class="stage">
 <article class="frame" data-view="closet">
 <img class="placed artwork " style="left:5.2865%;top:5.2593%;width:89.4271%;height:89.4722%" src="images/4-1_closet_closed.png" alt="닫힌 옷장" draggable="false">
-<div class="overlay-hint"><p>옷장을 클릭하세요.</p></div>
+
 <button type="button" class="placed hotspot" style="left:5.3646%;top:5.1852%;width:89.4271%;height:89.4444%" aria-label="옷장 열기" data-action="open"></button>
 </article>
 <article class="frame" data-view="closet:open" hidden>
@@ -249,7 +249,7 @@
 <button type="button" class="placed garment-hit" style="left:33.2292%;top:26.3889%;width:6.8750%;height:36.8519%" aria-label="티셔츠" data-action="garment-0"></button>
 <button type="button" class="placed garment-hit" style="left:48.9583%;top:26.2037%;width:6.2500%;height:41.0185%" aria-label="블라우스" data-action="garment-1"></button>
 <button type="button" class="placed garment-hit" style="left:60.4167%;top:25.9259%;width:9.8958%;height:46.7593%" aria-label="청바지" data-action="garment-2"></button>
-<div class="overlay-hint" style="--hint-height:112px"><p>이중에 원하는 옷을 선택하여 그 옷을 만드는 데 필요한 에너지 자원과 분해되는 데 걸리는 소요 시간을 확인해보세요.</p></div>
+<div class="overlay-hint" style="--hint-height:112px"><p>원하는 옷을 선택하여 그 옷을 만드는 데 필요한 에너지 자원과 분해되는 데 걸리는 소요 시간을 확인해보세요.</p></div>
 </article>
 <article class="frame" data-view="closet:0" hidden>
 <img class="placed artwork dim" style="left:5.2865%;top:5.2593%;width:89.4271%;height:89.4722%" src="images/4-2_closet_open.png" alt="열린 옷장" draggable="false">
@@ -505,7 +505,22 @@
 </article>
 </div></div></section>
 
-<section id="receipt" aria-label="환경 자원 비용 영수증" hidden><div class="receipt-paper"><img src="images/5-receipt.png" alt="환경 자원 비용 영수증"><div class="receipt-numbers"></div></div><div class="receipt-caption"><div class="overlay-hint"><p>입력한 의류 종류별 구매 수량과 에너지 자원 소비량을 곱한 후 모두 더한 총량이 적힌 환경 영수증이 발급되었습니다.</p></div></div></section>
+<section id="receipt" aria-label="환경 자원 비용 영수증" hidden>
+<div class="receipt-paper">
+<header class="receipt-header"><div><p class="receipt-title">ENVIRONMENTAL<br>COST RECEIPT</p><p class="receipt-tagline">YOUR CLOTHES, THE PLANET'S COST</p></div>
+<svg class="receipt-globe" viewBox="0 0 100 100" role="img" aria-label="지구 그림"><circle cx="50" cy="50" r="43"/><path d="M19 25 34 16l12 4 3 12-8 8-1 10-12 3-9-9-7-8zm43-7 12 5 9 13-8 8-11-4-5-9zm-8 30 13-5 15 8-2 17-10 8-9 16-9-8 1-14-8-9zM24 59l11-4 9 8-2 15-12 7-8-13z"/></svg></header>
+<div class="receipt-rule"></div>
+<div class="receipt-meta"><div><span>DATE</span><b>2026-01-01 ~ 2026-12-31</b></div><div><span>USER</span><b>YOU</b></div><div><span>PURPOSE</span><b>개인 의류 소비</b></div><div><span>PERIOD</span><b>1 YEAR</b></div></div>
+<div class="receipt-rule"></div>
+<h2 class="receipt-section-title"><svg viewBox="0 0 80 60" aria-hidden="true"><path d="M10 28 40 8l30 20-5 6-25-16-25 16zM16 38h48v15H16z"/></svg>내가 구매한 의류</h2>
+<div class="receipt-table"><div class="receipt-table-head"><span>품목</span><span>수량(벌)</span><span>단가(원)</span><span>소계(원)</span></div>
+<div class="receipt-row"><span class="receipt-item"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="m20 8 12 5 12-5 15 10-7 13-8-4v28H20V27l-8 4-7-13z"/></svg>상의</span><span data-count>0</span><span>35,000원</span><span data-subtotal>0원</span></div>
+<div class="receipt-row"><span class="receipt-item"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 7h30l3 18-4 31H31l-2-22-3 22H12l2-31zM17 7l-2 12h10l2-12m12 0 2 12h10"/></svg>하의</span><span data-count>0</span><span>27,000원</span><span data-subtotal>0원</span></div>
+<div class="receipt-row"><span class="receipt-item"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M29 8h19v26l10 12v8H14v-9l13-12zM29 8v25l-9 10h25l-7-9V8"/></svg>양말</span><span data-count>0</span><span>6,000원</span><span data-subtotal>0원</span></div></div>
+<div class="receipt-total"><span>총 구매 금액</span><strong data-receipt-total>0원</strong></div>
+<div class="receipt-stats"><div><span>총 물 소비량</span><strong data-receipt-water>70,939L</strong></div><div><span>평균 분해 소요시간</span><strong data-receipt-time>0년</strong></div></div>
+</div>
+<div class="receipt-caption"><div class="overlay-hint"><p>입력한 의류 종류별 구매 수량과 에너지 자원 소비량을 곱한 후 모두 더한 총량이 적힌 환경 영수증이 발급되었습니다.</p></div></div></section>
 
 <section id="ecosystem" class="chapter " aria-label="생태계의 환경오염 피해"><div class="viewport"><div class="stage">
 <article class="frame" data-view="ecosystem">
@@ -513,7 +528,7 @@
 <button type="button" class="placed eco-hit" style="left:36.1979%;top:7.3148%;width:27.6042%;height:24.0741%" aria-label="대기" data-action="eco-0"><span>대기 Air</span></button>
 <button type="button" class="placed eco-hit" style="left:36.1979%;top:31.3889%;width:27.6042%;height:25.0000%" aria-label="토양" data-action="eco-1"><span>토양 Soil</span></button>
 <button type="button" class="placed eco-hit" style="left:36.1979%;top:56.3889%;width:27.6042%;height:33.3333%" aria-label="해양" data-action="eco-2"><span>해양 Ocean</span></button>
-<div class="overlay-hint" style="--hint-height:112px"><p>다음은 지구 생태계 시스템을 층별로 구분한 층상 단면도입니다. 토양, 물, 공기, 생물 등 생태계의 각 요소를 선택하면 해당 영역에서 발생하는 환경오염의 유형과 구체적인 피해 수치를 확인할 수 있습니다.</p></div>
+<div class="overlay-hint" style="--hint-height:112px"><p>다음은 지구 생태계 시스템을 층별로 구분한 층상 단면도입니다. 토양, 물, 공기, 생물 등 생태계의 각 요소를 선택하면<br>해당 영역에서 발생하는 환경오염의 유형과 구체적인 피해 수치를 확인할 수 있습니다.</p></div>
 </article>
 <article class="frame" data-view="ecosystem:0" hidden>
 <img class="placed artwork " style="left:7.3385%;top:4.4259%;width:34.1771%;height:91.1389%" src="images/6-0_earth_system.png" alt="생태계 층상 단면도" draggable="false">
