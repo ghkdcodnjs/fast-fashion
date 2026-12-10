@@ -873,3 +873,9 @@ html,body { width:100%; overflow-x:clip; }
 
 /* 주석 반영: 물 사용량 도식의 빨간 연결선을 제거 */
 #wardrobe .water-mark-line { display:none !important; }
+
+
+/* 마지막 장면은 상단 인트로처럼 화면 전체를 사용하고, 우주 배경 비율을 유지해 채운다 */
+#finale .viewport { padding-top:0; }
+#finale .stage { width:100%; height:100%; aspect-ratio:auto; }
+#finale .intro-scene { background-size:cover; animation:none; }
