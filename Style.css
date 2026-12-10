@@ -728,3 +728,26 @@ html,body { width:100%; overflow-x:clip; }
 #wardrobe .frame[data-view^="closet:"] .arrow[data-action^="garment-"]:not([data-action$="-time"]) {
   translate:-15px -10px !important;
 }
+
+
+/* 옷장 선택은 처음부터 깜빡이지 않고, 호버할 때만 부드럽게 강조합니다. */
+#wardrobe .garment-hit img { animation:none !important; filter:none; transition:filter .35s ease; }
+#wardrobe .garment-hit:is(:hover,:focus-visible) img {
+  filter:drop-shadow(0 0 .5cqw #ff2b2b) drop-shadow(0 0 1.6cqw #ff2b2b);
+}
+
+/* 생태계 세 버튼은 같은 너비로 정렬하고, 클릭 영역 사이에 같은 간격을 둡니다. */
+#ecosystem [data-view="ecosystem"] .eco-hit {
+  transform-origin:center;
+  transition:scale .22s ease;
+}
+#ecosystem [data-view="ecosystem"] .eco-hit:is(:hover,:focus-visible) {
+  scale:1.02;
+  z-index:8;
+}
+#ecosystem [data-view="ecosystem"] .eco-hit img { pointer-events:none; }
+
+/* 상세 화면의 돌아가기 화살표는 요청한 오른쪽 위치로 이동합니다. */
+#wardrobe .frame[data-view^="closet:"] .arrow[data-action^="garment-"]:not([data-action$="-time"]) {
+  translate:5px -10px !important;
+}

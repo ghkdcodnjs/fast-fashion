@@ -322,11 +322,27 @@ function addImage(button,src){
 garments.forEach((button, index) => {
   addImage(button, ['4-3_shirt_clean', '4-4_blouse_clean', '4-5_jeans_clean'][index]);
 });
+const ecoHitLayout=[
+  {top:8.0556,height:21.8144},
+  {top:30.3704,height:23.7592},
+  {top:54.6296,height:38.3333}
+];
 for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()){
   const detail=view('ecosystem:'+i),layer=detail.querySelector('.dim-screen + img');
   b.style.left=(percent(layer,'left')+percent(view('ecosystem').firstElementChild,'left')-percent(detail.firstElementChild,'left'))+'%';
-  for(const key of ['top','width','height'])b.style[key]=layer.style[key];
+  b.style.width=layer.style.width;
+  const originalTop=percent(layer,'top'),originalHeight=percent(layer,'height');
+  const layout=ecoHitLayout[i];
+  b.style.top=layout.top+'%';
+  b.style.height=layout.height+'%';
   addImage(b,['6-1_air','6-2_soil','6-3_ocean'][i]);
+  const overlay=b.querySelector('img');
+  overlay.style.position='absolute';
+  overlay.style.left='0';
+  overlay.style.top=((originalTop-layout.top)/layout.height*100)+'%';
+  overlay.style.width='100%';
+  overlay.style.height=(originalHeight/layout.height*100)+'%';
+  overlay.style.objectFit='fill';
 }
 let opened=false;
 function fadeView(section,name,duration=700){
@@ -362,15 +378,33 @@ function moveFrom(el,source,duration){
   const dx=source.left+source.width/2-end.left-end.width/2,dy=source.top+source.height/2-end.top-end.height/2;
   animate(el,[{transform:'translate('+dx+'px,'+dy+'px) scale('+source.width/end.width+','+source.height/end.height+')'},{transform:'none'}],duration);
 }
-for (const frame of chapters.wardrobe.querySelectorAll('[data-view$="-time"]')) {
-  frame.querySelectorAll('.copy').forEach(label => {
-    if (parseFloat(label.style.left) >= 77) label.classList.add('duration-value');
-  });
-  const rules = [...frame.querySelectorAll('.rule')];
-  rules.forEach((rule,index) => {
-    const previous = rules[index-1];
-    if (index === rules.length-1 || (previous && Math.abs(parseFloat(rule.style.top)-parseFloat(previous.style.top)) < .5)) rule.remove();
-  });
+for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view^="closet:"]')) {
+  if (frame.dataset.view === 'closet:open') continue;
+  const viewPart=frame.dataset.view.split(':')[1];
+  const garmentIndex=parseInt(viewPart,10);
+  const title=[...frame.querySelectorAll('.size-60')].find(el=>parseFloat(el.style.left)<50);
+  const english=frame.querySelector('.size-24');
+  if(title){title.style.left='18.5%';title.style.top='84.3%';}
+  if(english){
+    english.style.left=garmentIndex===1?'32.5%':'29.3%';
+    english.style.top='87.8%';
+  }
+  const pointer=frame.querySelector('.callout-line');
+  if(pointer){
+    pointer.style.left='32%';
+    pointer.style.width='17.7%';
+    pointer.style.translate='5px 0';
+  }
+  if(frame.dataset.view.endsWith('-time')){
+    frame.querySelectorAll('.copy').forEach(label => {
+      if (parseFloat(label.style.left) >= 77) label.classList.add('duration-value');
+    });
+    const rules=[...frame.querySelectorAll('.rule')];
+    rules.forEach((rule,index)=>{
+      const previous=rules[index-1];
+      if(index===rules.length-1||(previous&&Math.abs(parseFloat(rule.style.top)-parseFloat(previous.style.top))<.5))rule.remove();
+    });
+  }
 }
 for (const frame of chapters.wardrobe.querySelectorAll('[data-view^="closet:"]:has(img[src$="4-water2.png"])')) {
   const bottleGroup = frame.querySelector('img[src$="4-water2.png"]');
@@ -501,7 +535,7 @@ document.addEventListener('click',event=>{
   const clickedAction=event.target.closest('[data-action]')?.dataset.action;
   if(clickedAction==='exit-detail'){
     if(section===chapters.world)closeMap();
-    else if(section===chapters.wardrobe)showView(section,'closet:open',false);
+    else if(section===chapters.wardrobe)fadeView(section,'closet:open',500);
     else backTo(section);
     return;
   }
@@ -510,7 +544,7 @@ document.addEventListener('click',event=>{
   const action=actionTarget?.dataset.action || '';
   if(hint){
     if(!hint.contains(event.target))dismissHint(hint);
-    const firstClickTarget=(section===chapters.ecosystem&&action.startsWith('eco-'))||(section===chapters.solutions&&action.startsWith('role-'));
+    const firstClickTarget=(section===chapters.ecosystem&&action.startsWith('eco-'))||(section===chapters.solutions&&action.startsWith('role-'))||(section===chapters.wardrobe&&action.startsWith('garment-'));
     if(!action.startsWith('country-')&&!firstClickTarget)return;
   }
   const button=actionTarget;
