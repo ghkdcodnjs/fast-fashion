@@ -486,13 +486,23 @@ function garmentDetails(key,button){
 }
 function openDetail(section,name,i){
   const base=view(name),frame=view(name+':'+i);
-  const original=name==='ecosystem'?null:base.querySelectorAll('img')[i];
-  const start=original?.getBoundingClientRect();
+  const original=name==='ecosystem'?base.firstElementChild:base.querySelectorAll('img')[i];
+  const start=original.getBoundingClientRect();
   showView(section,frame.dataset.view);
-  if(name!=='ecosystem'&&start)moveFrom(frame.firstElementChild,start,MOTION.slide);
+  if(name==='ecosystem'){
+    // 전체 단면 이미지와 오버레이를 따로 이동시키면 같은 이미지가 두 장 겹쳐 보입니다.
+    // 상세 화면은 한 장만 고정해 보여주고, 선택 영역의 시각 라벨만 좌우로 움직입니다.
+    const selected=frame.querySelector('[data-action="eco-back"]');
+    if(selected)selected.animate(
+      [{translate:'0 0'},{translate:'8px 0'},{translate:'0 0'}],
+      {duration:900,iterations:3,easing:'ease-in-out'}
+    );
+  }else{
+    moveFrom(frame.firstElementChild,start,MOTION.slide);
+  }
 }
 const baseViews={world:'map',wardrobe:'closet:open',ecosystem:'ecosystem',solutions:'solutions'};
-for (const section of [chapters.world, chapters.ecosystem, chapters.solutions]) {
+for (const section of [chapters.world, chapters.ecosystem]) {
   for (const frame of section.querySelectorAll('.frame[data-view*=":"]')) {
     if (frame.dataset.view === 'closet:open') continue;
     const exit=document.createElement('button');
@@ -535,14 +545,10 @@ function backTo(section){
   const current=section.querySelector('.frame:not([hidden])');
   const index=Number(current.dataset.view.split(':')[1]);
   const base=view(baseViews[section.id]);
-  if(section===chapters.solutions&&current.dataset.view==='solutions:finale'){
-    showView(section,baseViews[section.id]);
-    return;
-  }
-  const target=section.id==='ecosystem'?null:base.querySelectorAll('img')[index];
+  const target=section.id==='ecosystem'?base.firstElementChild:base.querySelectorAll('img')[index];
   const source=current.firstElementChild.getBoundingClientRect();
   showView(section,baseViews[section.id]);
-  if(target)moveFrom(target,source,MOTION.slide);
+  moveFrom(target,source,MOTION.slide);
 }
 async function closeMap() {
   const section = chapters.world;
@@ -591,9 +597,6 @@ document.addEventListener('click',event=>{
     zoomMap(next,button);
   }
   else if(action==='eco-back'||action==='role-back')backTo(section);
-  else if(action==='role-finale'){
-    showView(section,'solutions:finale',false);
-  }
   else if(action.startsWith('eco-'))openDetail(section,'ecosystem',action.slice(4));
   else if(action.startsWith('role-'))openDetail(section,'solutions',action.slice(5));
   else if(section.id in baseViews && !button){
