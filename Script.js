@@ -395,15 +395,34 @@ function garmentDetails(key,button){
   const start=button.getBoundingClientRect();
   openCloset.classList.add('closet-dimmed');
   const frame=view('closet:'+key);
+  frame.classList.remove('wardrobe-panel-revealed','wardrobe-left-ready');
+  frame.classList.add('wardrobe-panel-pending');
+  const revealItems=[...frame.children].filter(el=>
+    el.matches('.outline,.callout-line,.detail-exit') || parseFloat(el.style.left)>=50
+  );
+  revealItems.forEach(el=>el.classList.add('wardrobe-panel-part'));
+  frame.querySelectorAll('.size-60,.size-24').forEach(el=>{
+    if(parseFloat(el.style.left)<50)el.classList.add('wardrobe-left-label');
+  });
   showView(chapters.wardrobe,frame.dataset.view,false);
   if (!button.matches('.garment-hit')) return;
   moveFrom(frame.querySelector('.outline + img'),start,MOTION.slide);
   const groups=['img[src$="water1.png"]','.size-28:first-of-type','img[src$="water2.png"]','.size-28','img[src$="water3.png"]','.size-36','.size-36 span'];
   const labels=frame.querySelectorAll('.size-28');
-  groups.forEach((selector,i)=>{
-    const elements=i===1?[labels[0]]:i===3?[labels[1]]:frame.querySelectorAll(selector);
-    for(const el of elements)animate(el,[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],700,(i+1)*MOTION.waterStep);
-  });
+  const revealDelay=reducedMotion.matches?0:MOTION.slide+350;
+  setTimeout(()=>{
+    if(frame.hidden)return;
+    frame.classList.add('wardrobe-left-ready');
+  },reducedMotion.matches?0:MOTION.slide);
+  setTimeout(()=>{
+    if(frame.hidden)return;
+    frame.classList.remove('wardrobe-panel-pending');
+    frame.classList.add('wardrobe-panel-revealed');
+    groups.forEach((selector,i)=>{
+      const elements=i===1?[labels[0]]:i===3?[labels[1]]:frame.querySelectorAll(selector);
+      for(const el of elements)animate(el,[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],700,(i+1)*MOTION.waterStep);
+    });
+  },revealDelay);
 }
 function openDetail(section,name,i){
   const base=view(name),frame=view(name+':'+i);
@@ -429,13 +448,13 @@ for (const section of [chapters.world, chapters.ecosystem]) {
     frame.append(exit);
   }
 }
-const shirtWaterDetail=view('closet:0');
-{
+for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view^="closet:"]')) {
+  if (frame.dataset.view === 'closet:open') continue;
   const exit=document.createElement('button');
   exit.type='button';exit.className='placed detail-exit';exit.textContent='×';
   exit.setAttribute('aria-label','나가기');exit.dataset.action='exit-detail';
   exit.style.cssText='left:94%;top:4%;width:4%;height:7%';
-  shirtWaterDetail.append(exit);
+  frame.append(exit);
 }
 for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view$="-time"]')) {
   const titles=frame.querySelectorAll('.size-60');

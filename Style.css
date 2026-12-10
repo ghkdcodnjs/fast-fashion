@@ -243,8 +243,6 @@ html, body { overscroll-behavior: none; }
 body { font-synthesis: none; }
 
 /* Match the selected regions in the 16:9 stage. Transparent PNGs define the glow outline. */
-#ecosystem [data-action="eco-0"] { left:36.25%!important; top:7.4%!important; width:28.2%!important; height:23.8%!important; }
-#ecosystem [data-action="eco-2"] { left:36.6%!important; top:52.8%!important; width:27%!important; height:40.8%!important; }
 #wardrobe [data-action="garment-0"] { left:31.65%!important; top:22.1%!important; width:8.2%!important; height:41.2%!important; }
 #wardrobe [data-action="garment-1"] { left:47.65%!important; top:24.3%!important; width:7.6%!important; height:43.2%!important; }
 #wardrobe [data-action="garment-2"] { left:59%!important; top:24%!important; width:11.2%!important; height:49.8%!important; }
@@ -389,10 +387,6 @@ html,body { width:100%; overflow-x:clip; }
     box-shadow .5s var(--ease), border-color .5s var(--ease) !important;
 }
 #question .question-ready .pill { opacity:1; }
-#ecosystem [data-view="ecosystem"] [data-action^="eco-"] {
-  left:32% !important;
-  width:36% !important;
-}
 #solutions [data-view="solutions"]:has(.role-hit:is(:hover,:focus-visible)) > img.artwork {
   opacity:.3;
 }
@@ -713,3 +707,24 @@ html,body { width:100%; overflow-x:clip; }
 @media (prefers-reduced-motion:reduce) { #ecosystem [data-view="ecosystem"] .eco-hit img { animation:none; opacity:.8 !important; } }
 
 #receipt .receipt-paper, #receipt .receipt-paper * { font-family:"Paperlogy",sans-serif !important; }
+
+
+/* 옷장 상세 화면: 좌측 상품과 이름이 자리 잡은 뒤 우측 정보 패널을 엽니다. */
+#wardrobe .wardrobe-panel-part { opacity:1; transition:opacity .38s ease; }
+#wardrobe .wardrobe-panel-pending .wardrobe-panel-part { opacity:0 !important; pointer-events:none !important; }
+#wardrobe .wardrobe-left-label { opacity:1; transition:opacity .32s ease; }
+#wardrobe .wardrobe-panel-pending .wardrobe-left-label { opacity:0 !important; }
+#wardrobe .wardrobe-left-ready .wardrobe-left-label { opacity:1 !important; }
+
+/* 모든 의류 상세 화면의 화살표를 같은 중심축에 맞추고, 클릭 영역을 화살표 크기로 줄입니다. */
+#wardrobe .frame[data-view^="closet:"] .arrow[data-action^="garment-"] {
+  top:47.75% !important;
+  width:2.5% !important;
+  height:4.5% !important;
+}
+#wardrobe .frame[data-view^="closet:"] .arrow[data-action$="-time"] {
+  translate:-10px -10px !important;
+}
+#wardrobe .frame[data-view^="closet:"] .arrow[data-action^="garment-"]:not([data-action$="-time"]) {
+  translate:-15px -10px !important;
+}
