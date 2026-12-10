@@ -879,3 +879,6 @@ html,body { width:100%; overflow-x:clip; }
 #finale .viewport { padding-top:0; }
 #finale .stage { width:100%; height:100%; aspect-ratio:auto; }
 #finale .intro-scene { background-size:cover; animation:none; }
+
+/* 옷장 상세 화면의 옷과 정보 패널 사이 연결선을 제거합니다. */
+#wardrobe .callout-line { display:none !important; }
