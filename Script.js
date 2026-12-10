@@ -3,8 +3,8 @@ const MOTION = {
   chile: { x: .594, y: .575 }, zoom: 3, zoomStart: .55, zoomEnd: .78, photoEnd: .92, rise: 24,
   introEnd: .44, satelliteSwap: [.51,.59], satelliteExit: [.65,.69],
   groundFade: [.69,.78], groundSwap: [.83,.88], lastCaption: [.93,.98],
-  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, introHold: 2000, hintAuto: 5000,
-  loadingTick: 380, loadingCycles: 3
+  closetWait: 7000, closetHint: 7000, waterStep: 520, slide: 1100, introHold: 100, hintAuto: 5000,
+  loadingTick: 380, loadingCycles: 3, responseStep: 3000
 };
 const chapters = Object.fromEntries([...document.querySelectorAll('main > section')].map(section => [section.id, section]));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,6 +20,10 @@ function showView(section, name, fade = section !== chapters.world) {
   const current = section.querySelector('.frame:not([hidden])');
   const next = section.querySelector('[data-view="' + name + '"]');
   if (!next || next === current) return;
+  if (section === chapters.question && name.startsWith('question:')) {
+    fadeView(section,name,1000);
+    return;
+  }
   const hadFocus = current.contains(document.activeElement);
   current.getAnimations().forEach(a => a.cancel());
   current.hidden = true;
@@ -36,14 +40,17 @@ let answer;
 let introTimer;
 let introPassed = scrollY > chapters.question.offsetTop;
 let responseTimer;
+let questionReadyTimer;
+let purchaseEntranceTimer;
+let purchaseEntered = false;
 function playQuestion(action) {
   if (answer) return;
-  answer = action === 'yes' ? 'no' : 'yes';
+  answer = action;
   const sequence = [answer, 'unknown', 'discarded', 'explore'];
   let index = 0;
   const next = () => {
     showView(chapters.question, 'question:' + sequence[index++], false);
-    if (index < sequence.length) responseTimer = setTimeout(next, 1500);
+    if (index < sequence.length) responseTimer = setTimeout(next, MOTION.responseStep);
     else responseTimer = undefined;
   };
   next();
@@ -115,7 +122,7 @@ function updateHints() {
         const bounds = scene.getBoundingClientRect();
         if (!frame?.hidden && Math.min(bounds.bottom,innerHeight)-Math.max(bounds.top,0) >= innerHeight*.65)
           hint.classList.add('hint-visible');
-      }, 1500));
+      }, 180));
     }
   }
 }
@@ -167,6 +174,9 @@ function updateScroll(){
     clearTimeout(introTimer);
     introTimer = undefined;
     introPassed = false;
+    const questionFrame = view('question');
+    questionFrame.classList.remove('question-visible','question-ready');
+    clearTimeout(questionReadyTimer);
   }
   if (!introPassed && progress >= .999) {
     if (top < 1) scrollTo({top: scrollY + top - 1, behavior: 'instant'});
@@ -178,12 +188,12 @@ function updateScroll(){
   }
   viewport.style.opacity = introPassed ? 1 : 0;
   viewport.inert = !introPassed;
-  const choices = view('question').querySelectorAll('button');
-  const reveal = ease(-top / height, .04, .20);
-  choices.forEach(button => {
-    button.style.opacity = reveal;
-    button.inert = reveal < .98;
-  });
+  const questionFrame = view('question');
+  if (introPassed && !questionFrame.classList.contains('question-visible')) {
+    questionFrame.classList.add('question-visible');
+    clearTimeout(questionReadyTimer);
+    questionReadyTimer = setTimeout(() => questionFrame.classList.add('question-ready'), 1000);
+  }
   if (answer && top > height * .5) {
     clearTimeout(responseTimer);
     responseTimer = undefined;
@@ -197,6 +207,15 @@ function updateScroll(){
   }
   paintSnapScenes(height);
   updateHints();
+  if (!purchaseEntered) {
+    const purchaseRect = chapters.purchases.getBoundingClientRect();
+    if (Math.min(purchaseRect.bottom,innerHeight)-Math.max(purchaseRect.top,0) >= innerHeight*.65) {
+      purchaseEntered = true;
+      const purchaseFrame = view('purchase');
+      purchaseFrame.classList.add('purchase-question-visible');
+      purchaseEntranceTimer = setTimeout(() => purchaseFrame.classList.add('purchase-form-visible'), 1000);
+    }
+  }
 }
 let queued=false;
 function schedule(){
@@ -275,9 +294,9 @@ for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutio
   const py=Math.min(Math.max(y,percent(box,'top')),percent(box,'top')+percent(box,'height'));
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'line');
   svg.classList.add('map-connector');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
-  for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','stroke-width':3,'vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
+  for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','stroke-width':1.5,'vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
   svg.append(line);frame.insertBefore(svg,group);
-  const rowStep = percent(labels[2],'top') - percent(labels[0],'top');
+  const rowStep = (percent(labels[2],'top') - percent(labels[0],'top')) * .9;
   const padding = percent(labels[0],'left') - percent(box,'left');
   box.style.height = (percent(box,'height') + rowStep * 2) + '%';
   labels.forEach((label, index) => {
@@ -308,8 +327,31 @@ for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()
   addImage(b,['6-1_air','6-2_soil','6-3_ocean'][i]);
 }
 let opened=false;
+function fadeView(section,name,duration=700){
+  const current=section.querySelector('.frame:not([hidden])');
+  const next=view(name);
+  if(!current||!next||current===next)return;
+  if(reducedMotion.matches){current.hidden=true;next.hidden=false;updateHints();return;}
+  next.hidden=false;
+  next.style.opacity='0';
+  next.style.zIndex='2';
+  current.style.opacity='1';
+  current.style.zIndex='1';
+  current.inert=true;
+  const token=Symbol(name);
+  section._fadeToken=token;
+  current.animate([{opacity:1},{opacity:0}],{duration,easing:'ease',fill:'forwards'});
+  next.animate([{opacity:0},{opacity:1}],{duration,easing:'ease',fill:'forwards'});
+  updateHints();
+  setTimeout(()=>{
+    if(section._fadeToken!==token)return;
+    current.hidden=true;current.inert=false;current.style.opacity='';current.style.zIndex='';
+    next.style.opacity='';next.style.zIndex='';
+    updateHints();
+  },duration+30);
+}
 function openWardrobe(){
-  showView(chapters.wardrobe,'closet:open',false);
+  fadeView(chapters.wardrobe,'closet:open');
   opened=true;
   updateHints();
 }
@@ -349,6 +391,7 @@ for (const frame of chapters.wardrobe.querySelectorAll('[data-view^="closet:"]:h
 }
 function garmentDetails(key,button){
   const start=button.getBoundingClientRect();
+  openCloset.classList.add('closet-dimmed');
   const frame=view('closet:'+key);
   showView(chapters.wardrobe,frame.dataset.view,false);
   if (!button.matches('.garment-hit')) return;

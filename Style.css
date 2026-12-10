@@ -277,3 +277,27 @@ body { font-synthesis: none; }
 .water-mark { pointer-events:none; z-index:2; border: max(1px,.14cqw) solid #ff3030; }
 .water-mark-line { border-left-width:0; border-top-width:0; }
 @media(prefers-reduced-motion:reduce){#wardrobe .arrow::after {animation:none;}}
+
+
+/* 이번 반영: 질문 순차 등장, 국가 카드, 옷장 진입 모션 */
+#question .viewport { transition: opacity .8s ease; }
+#question .pill {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: .5s !important;
+  transition-delay: 0s !important;
+}
+#question .pill:is(:hover,:focus-visible) { transition-duration: .5s !important; }
+#question .question-ready .pill { opacity: 1; pointer-events: auto; }
+#world .map-value { line-height: 1.08; }
+#world .map-connector { z-index: 0; }
+#world .map-divider { display: none !important; }
+#wardrobe .closet-dimmed > img:first-child { opacity: .3 !important; animation: none !important; }
+#purchases [data-view="purchase"] > .copy,
+#purchases #purchase-form { opacity: 0; transition: opacity .8s ease; }
+#purchases [data-view="purchase"].purchase-question-visible > .copy { opacity: 1; }
+#purchases [data-view="purchase"].purchase-form-visible #purchase-form { opacity: 1; }
+[data-view="purchase"].purchase-form-visible #purchase-form button { pointer-events: auto; }
+[data-action="garment-0"].garment-hit { translate: 5px 20px; scale: 1.03; }
+[data-action="garment-1"].garment-hit { translate: 0 2px; scale: .95; }
+[data-action="garment-2"].garment-hit { translate: -5px 3px; scale: 1.02; }
