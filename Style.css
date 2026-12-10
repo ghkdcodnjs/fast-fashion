@@ -751,3 +751,46 @@ html,body { width:100%; overflow-x:clip; }
 #wardrobe .frame[data-view^="closet:"] .arrow[data-action^="garment-"]:not([data-action$="-time"]) {
   translate:5px -10px !important;
 }
+
+
+/* 주석 후속 반영: 선택 유도 발광은 hover 상태와 무관하게 항상 유지합니다. */
+@keyframes role-button-red-pulse {
+  from { filter:drop-shadow(0 0 .35cqw #ff2929) drop-shadow(0 0 .8cqw #ff292966); }
+  to { filter:drop-shadow(0 0 .7cqw #ff2424) drop-shadow(0 0 1.65cqw #ff2424dd); }
+}
+#solutions [data-view="solutions"] > img.artwork:has(+ .role-hit) {
+  opacity:1 !important;
+  animation:role-button-red-pulse .9s ease-in-out infinite alternate !important;
+  transition:none !important;
+}
+
+@keyframes eco-button-red-pulse {
+  from { filter:drop-shadow(0 0 .35cqw #ff2929) drop-shadow(0 0 .8cqw #ff292966); }
+  to { filter:drop-shadow(0 0 .75cqw #ff2424) drop-shadow(0 0 1.7cqw #ff2424dd); }
+}
+#ecosystem [data-view="ecosystem"] .eco-hit img {
+  display:block !important;
+  opacity:1 !important;
+  filter:none;
+  animation:eco-button-red-pulse 1s ease-in-out infinite alternate !important;
+  transition:none !important;
+}
+#ecosystem [data-view="ecosystem"] .eco-hit:is(:hover,:focus-visible) img { opacity:1 !important; }
+
+@keyframes garment-button-red-pulse {
+  from { filter:drop-shadow(0 0 .35cqw #ff2929) drop-shadow(0 0 .75cqw #ff292966); }
+  to { filter:drop-shadow(0 0 .75cqw #ff2424) drop-shadow(0 0 1.7cqw #ff2424dd); }
+}
+#wardrobe .garment-hit img {
+  display:block !important;
+  opacity:1 !important;
+  animation:garment-button-red-pulse 1s ease-in-out infinite alternate !important;
+  transition:none !important;
+}
+#wardrobe .garment-hit:is(:hover,:focus-visible) img { opacity:1 !important; }
+
+#wardrobe .wardrobe-label-fixed {
+  transition:none !important;
+  animation:none !important;
+  translate:none !important;
+}
