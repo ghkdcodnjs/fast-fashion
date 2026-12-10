@@ -82,6 +82,8 @@ function paintIntro(p) {
   satellite.style.opacity=photo;
   const landscape=ease(p,...m.groundFade);
   ground.style.opacity=landscape;
+  ground.style.transformOrigin='center center';
+  ground.style.transform='scale('+(0.8+0.2*landscape)+')';
   const first=ease(opening,m.photoEnd,1), swap=ease(p,...m.satelliteSwap);
   const exit=ease(p,...m.satelliteExit), second=ease(p,...m.groundSwap), last=ease(p,...m.lastCaption);
   alertSpot.style.opacity=photo*(1-landscape);
@@ -266,7 +268,7 @@ async function zoomMap(frame, pin) {
   world.getAnimations().forEach(animation => animation.cancel());
   world.style.transformOrigin = x + '% ' + y + '%';
   // 세계 지도는 원래 크기를 유지해 전체화면에서 남북 경계가 잘리지 않도록 합니다.
-  const transform = 'none';
+  const transform = 'translate(' + (targetX-x) + '%,' + (targetY-y) + '%) scale(2.4)';
   const overlay = [detail, connector];
   overlay.forEach(el => el.style.visibility = 'hidden');
   world.style.transform = transform;
@@ -419,7 +421,7 @@ function openDetail(section,name,i){
   }
 }
 const baseViews={world:'map',wardrobe:'closet:open',ecosystem:'ecosystem',solutions:'solutions'};
-for (const section of [chapters.world,chapters.wardrobe,chapters.ecosystem,chapters.solutions]) {
+for (const section of [chapters.world]) {
   for (const frame of section.querySelectorAll('.frame[data-view*=":"]')) {
     if (frame.dataset.view === 'closet:open') continue;
     const exit=document.createElement('button');
@@ -511,17 +513,19 @@ document.addEventListener('keydown',event=>{
 function fillReceipt(counts) {
   const prices=[35000,27000,6000], months=[5,6,3];
   const format=value=>value.toLocaleString('ko-KR');
-  const rows=[...chapters.receipt.querySelectorAll('.receipt-row')];
+  const purchaseRows=[...chapters.receipt.querySelectorAll('.purchase-row')];
+  const timeRows=[...chapters.receipt.querySelectorAll('.decomposition-row')];
   counts.forEach((count,i)=>{
-    rows[i].querySelector('[data-count]').textContent=format(count);
-    rows[i].querySelector('[data-subtotal]').textContent=format(prices[i]*count)+'원';
-    
+    purchaseRows[i].querySelector('[data-count]').textContent=format(count);
+    purchaseRows[i].querySelector('[data-subtotal]').textContent=format(prices[i]*count)+'원';
+    timeRows[i].querySelector('[data-time-count]').textContent=format(count);
+    timeRows[i].querySelector('[data-time-subtotal]').textContent=format(months[i]*count)+'개월';
   });
-  chapters.receipt.querySelector('[data-receipt-total]').textContent=format(counts.reduce((sum,n,i)=>sum+n*prices[i],0))+'원';
-  chapters.receipt.querySelector('[data-receipt-water]').textContent='70,939L';
-  chapters.receipt.querySelector('[data-receipt-time]').textContent=(counts.reduce((sum,n,i)=>sum+n*months[i],0)/12).toFixed(2)+'년';
-}
-const form=document.querySelector('#purchase-form');
+  const total=counts.reduce((sum,n,i)=>sum+n*prices[i],0);
+  const totalMonths=counts.reduce((sum,n,i)=>sum+n*months[i],0);
+  chapters.receipt.querySelector('[data-receipt-total]').textContent=format(total)+'원';
+  chapters.receipt.querySelector('[data-receipt-time-total]').textContent=(totalMonths/12).toFixed(2)+'년';
+}const form=document.querySelector('#purchase-form');
 const inputs=[...form.querySelectorAll('input')];
 const complete=form.querySelector('button');
 function validate(){complete.hidden=!inputs.every(el=>el.value!==''&&el.validity.valid);}
@@ -541,7 +545,18 @@ form.addEventListener('submit',event=>{
     clearInterval(timer);calculating=false;
     // 같은 S5 위치에 영수증을 펼칩니다. 다음 생태계 장면까지는 일반 스크롤입니다.
     chapters.receipt.hidden=false;
+    chapters.receipt.classList.remove('receipt-printed','receipt-printing');
     chapters.receipt.querySelector('.overlay-hint').classList.remove('dismissed');
+    const startReceiptPrint=()=>{
+      chapters.receipt.classList.add('receipt-printing');
+      setTimeout(()=>chapters.receipt.classList.add('receipt-printed'),7600);
+    };
+    if('IntersectionObserver' in window){
+      const printObserver=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting)){startReceiptPrint();printObserver.disconnect();}
+      },{threshold:.08});
+      printObserver.observe(chapters.receipt);
+    }else startReceiptPrint();
     chapters.purchases.hidden=true;
   },MOTION.loadingTick);
 });
