@@ -168,7 +168,7 @@ function updateScroll(){
   const viewport = section.querySelector('.viewport');
   const top = section.getBoundingClientRect().top;
   const travel = intro.offsetHeight - height;
-  const progress = Math.max(0, Math.min(1, 1 - top / travel));
+  const progress = Math.max(0, Math.min(1, -intro.getBoundingClientRect().top / travel));
   paintIntro(progress);
   if (progress < .985) {
     clearTimeout(introTimer);
