@@ -103,7 +103,7 @@ function paintIntro(p) {
     el.style.transform='translateY('+m.rise*(1-enter)+'px)';
   });
 }
-const snapScenes = ['world', 'wardrobe', 'purchases', 'ecosystem', 'solutions'].map(id => chapters[id]);
+const snapScenes = ['world', 'wardrobe', 'purchases', 'ecosystem', 'solutions', 'finale'].map(id => chapters[id]);
 const hintTimers = new Map();
 document.querySelectorAll('.overlay-hint').forEach(hint => hint.classList.add('timed-hint'));
 function updateHints() {
@@ -431,30 +431,6 @@ for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view^="close
     });
   }
 }
-for (const frame of chapters.wardrobe.querySelectorAll('[data-view^="closet:"]:has(img[src$="4-water2.png"])')) {
-  const bottleGroup = frame.querySelector('img[src$="4-water2.png"]');
-  const block = frame.querySelectorAll('img[src$="4-water3.png"]')[1];
-  const x = percent(bottleGroup,'left') + percent(bottleGroup,'width');
-  const blockX = percent(block,'left')+percent(block,'width')/2;
-  const blockY = percent(block,'top');
-  const marks = [
-    ['box',x-.8,32.5,.8,4.2], ['line',x,34.6,5.2,0],
-    ['box',percent(block,'left'),blockY,percent(block,'width'),percent(block,'height')],
-    ['line',blockX,48,0,blockY-48]
-  ];
-  // 세로 연결선은 위쪽 물병 묶음의 하단보다 아래에서 시작해 아래 그리드까지만 이어집니다.
-  const bottleBottom = percent(bottleGroup,'top') + percent(bottleGroup,'height');
-  marks[3][2] = bottleBottom + .8;
-  marks[3][4] = Math.max(0, blockY - marks[3][2]);
-  marks.forEach(([kind,left,top,width,height],index) => {
-    const mark = document.createElement('div');
-    mark.className = 'placed water-mark water-mark-'+kind;
-    mark.dataset.waterMarkIndex = String(index);
-    mark.setAttribute('aria-hidden','true');
-    Object.assign(mark.style,{left:left+'%',top:top+'%',width:width+'%',height:height+'%'});
-    frame.append(mark);
-  });
-}
 function garmentDetails(key,button){
   const start=button.getBoundingClientRect();
   const pickedFromCloset=button.matches('.garment-hit');
@@ -544,6 +520,15 @@ for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view^="close
   exit.setAttribute('aria-label','나가기');exit.dataset.action='exit-detail';
   exit.style.cssText='left:94%;top:4%;width:4%;height:7%';
   frame.append(exit);
+}
+// 상세 패널의 닫기 버튼을 해당 패널의 우측 상단 모서리에 고정합니다.
+for (const frame of document.querySelectorAll('#world .frame[data-view*=":"], #ecosystem .frame[data-view*=":"], #solutions .frame[data-view*=":"]')) {
+  const panel = frame.querySelector('.panel');
+  const exit = frame.querySelector('.detail-exit');
+  if (!panel || !exit) continue;
+  const left = percent(panel,'left') + percent(panel,'width') - percent(exit,'width');
+  exit.style.left = left + '%';
+  exit.style.top = panel.style.top;
 }
 for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view$="-time"]')) {
   const base=view(frame.dataset.view.replace(/-time$/,''));
