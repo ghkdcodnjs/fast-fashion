@@ -297,21 +297,33 @@ for(const frame of document.querySelectorAll('#world .frame:has(.panel),#solutio
   svg.classList.add('map-connector');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
   for(const [key,value] of Object.entries({x1:x,y1:y,x2:px,y2:py,stroke:'white','stroke-width':1.5,'vector-effect':'non-scaling-stroke'}))line.setAttribute(key,value);
   svg.append(line);frame.insertBefore(svg,group);
-  const rowStep = (percent(labels[2],'top') - percent(labels[0],'top')) * .9;
-  const padding = percent(labels[0],'left') - percent(box,'left');
-  box.style.height = (percent(box,'height') + rowStep * 2) + '%';
-  const firstRowTop = percent(labels[0],'top');
-  labels.forEach((label, index) => {
-    label.style.top = (firstRowTop + Math.floor(index/2) * rowStep * 2) + '%';
-    if (index % 2) {
-      label.style.left = (percent(label,'left') - 2.1) + '%';
-      label.style.maxWidth = (percent(box,'left') + percent(box,'width') - padding - percent(label,'left')) + '%';
+  const panelLeft=percent(box,'left'), panelWidth=percent(box,'width');
+  const padding=percent(labels[0],'left')-panelLeft;
+  const firstRowTop=percent(labels[0],'top');
+  const valueLeft=panelLeft+panelWidth*.22;
+  const valueRight=panelLeft+panelWidth-padding;
+  const rowStep=Math.max(3.4,(percent(labels[2],'top')-percent(labels[0],'top'))*1.55);
+  box.style.height=(percent(box,'height')+rowStep*1.2)+'%';
+  labels.forEach((label,index)=>{
+    const row=Math.floor(index/2);
+    label.style.top=(firstRowTop+row*rowStep)+'%';
+    label.style.lineHeight='1.2';
+    label.style.whiteSpace='normal';
+    if(index%2===0){
+      label.style.left=(panelLeft+padding)+'%';
+      label.style.width=(valueLeft-panelLeft-padding-1.8)+'%';
+      label.style.textAlign='left';
+    }else{
+      label.style.left=valueLeft+'%';
+      label.style.width=(valueRight-valueLeft)+'%';
+      label.style.maxWidth=(valueRight-valueLeft)+'%';
+      label.style.textAlign='left';
       label.classList.add('map-value');
     }
   });
   const divider=document.createElement('i');divider.className='map-divider';
-  divider.style.left=(percent(labels[1],'left')-1.6)+'%';divider.style.top=labels[0].style.top;
-  divider.style.height=(percent(labels[4],'top')-percent(labels[0],'top')+1.8)+'%';group.append(divider);
+  divider.style.left=(valueLeft-1.1)+'%';divider.style.top=firstRowTop+'%';
+  divider.style.height=(rowStep*2.55)+'%';group.append(divider);
 }
 
 const openCloset=view('closet:open');
