@@ -417,9 +417,14 @@ for (const frame of chapters.wardrobe.querySelectorAll('[data-view^="closet:"]:h
     ['box',percent(block,'left'),blockY,percent(block,'width'),percent(block,'height')],
     ['line',blockX,48,0,blockY-48]
   ];
-  marks.forEach(([kind,left,top,width,height]) => {
+  // 세로 연결선은 위쪽 물병 묶음의 하단보다 아래에서 시작해 아래 그리드까지만 이어집니다.
+  const bottleBottom = percent(bottleGroup,'top') + percent(bottleGroup,'height');
+  marks[3][2] = bottleBottom + .8;
+  marks[3][4] = Math.max(0, blockY - marks[3][2]);
+  marks.forEach(([kind,left,top,width,height],index) => {
     const mark = document.createElement('div');
     mark.className = 'placed water-mark water-mark-'+kind;
+    mark.dataset.waterMarkIndex = String(index);
     mark.setAttribute('aria-hidden','true');
     Object.assign(mark.style,{left:left+'%',top:top+'%',width:width+'%',height:height+'%'});
     frame.append(mark);
@@ -484,12 +489,16 @@ function openDetail(section,name,i){
   const original=name==='ecosystem'?base.firstElementChild:base.querySelectorAll('img')[i];
   const start=original.getBoundingClientRect();
   showView(section,frame.dataset.view);
-  moveFrom(frame.firstElementChild,start,MOTION.slide);
   if(name==='ecosystem'){
-    for(const el of frame.querySelectorAll('.dim-screen,.dim-screen + img')){
-      const dx=start.left-frame.firstElementChild.offsetLeft-frame.getBoundingClientRect().left;
-      animate(el,[{translate:dx+'px 0'},{translate:'0 0'}],MOTION.slide);
-    }
+    // 전체 단면 이미지와 오버레이를 따로 이동시키면 같은 이미지가 두 장 겹쳐 보입니다.
+    // 상세 화면은 한 장만 고정해 보여주고, 선택 영역의 시각 라벨만 좌우로 움직입니다.
+    const selected=frame.querySelector('.copy');
+    if(selected)selected.animate(
+      [{translate:'0 0'},{translate:'8px 0'},{translate:'0 0'}],
+      {duration:900,iterations:3,easing:'ease-in-out'}
+    );
+  }else{
+    moveFrom(frame.firstElementChild,start,MOTION.slide);
   }
 }
 const baseViews={world:'map',wardrobe:'closet:open',ecosystem:'ecosystem',solutions:'solutions'};
