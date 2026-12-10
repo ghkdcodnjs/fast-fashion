@@ -352,7 +352,9 @@ const ecoHitLayout=[
 ];
 for(const [i,b] of [...view('ecosystem').querySelectorAll('.eco-hit')].entries()){
   const detail=view('ecosystem:'+i),layer=detail.querySelector('.dim-screen + img');
-  b.style.left=(percent(layer,'left')+percent(view('ecosystem').firstElementChild,'left')-percent(detail.firstElementChild,'left'))+'%';
+  const originalEarthLeft=32.9115;
+  const detailOrigin=detail.querySelector('.dim-screen');
+  b.style.left=(percent(layer,'left')+originalEarthLeft-percent(detailOrigin,'left'))+'%';
   b.style.width=layer.style.width;
   const originalTop=percent(layer,'top'),originalHeight=percent(layer,'height');
   const layout=ecoHitLayout[i];
@@ -509,7 +511,7 @@ function garmentDetails(key,button){
 }
 function openDetail(section,name,i){
   const base=view(name),frame=view(name+':'+i);
-  const original=name==='ecosystem'?base.firstElementChild:base.querySelectorAll('img')[i];
+  const original=name==='ecosystem'?base.querySelectorAll('.eco-hit')[i]:base.querySelectorAll('img')[i];
   const start=original.getBoundingClientRect();
   showView(section,frame.dataset.view);
   if(name==='ecosystem'){
@@ -568,8 +570,10 @@ function backTo(section){
   const current=section.querySelector('.frame:not([hidden])');
   const index=Number(current.dataset.view.split(':')[1]);
   const base=view(baseViews[section.id]);
-  const target=section.id==='ecosystem'?base.firstElementChild:base.querySelectorAll('img')[index];
-  const source=current.firstElementChild.getBoundingClientRect();
+  const isEco=section===chapters.ecosystem;
+  const target=isEco?base.querySelectorAll('.eco-hit')[index]:base.querySelectorAll('img')[index];
+  const sourceElement=isEco?current.querySelector('.dim-screen + img'):current.firstElementChild;
+  const source=sourceElement.getBoundingClientRect();
   showView(section,baseViews[section.id]);
   moveFrom(target,source,MOTION.slide);
 }
