@@ -576,7 +576,7 @@ html,body { width:100%; overflow-x:clip; }
 /* 세 화면의 안내가 표시될 때 배경을 어둡게 만드는 효과를 끕니다. */
 #world .frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint),
 #ecosystem .frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint),
-#solutions .frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint) {
+#solutions .frame:has(> .timed-hint.hint-visible:not(.dismissed)) > :not(.overlay-hint):not(img.artwork:has(+ .role-hit)) {
   filter: none !important;
 }
 
@@ -793,4 +793,43 @@ html,body { width:100%; overflow-x:clip; }
   transition:none !important;
   animation:none !important;
   translate:none !important;
+}
+
+
+/* 마지막 질문의 예 버튼은 문구와 함께 바로 표시합니다. */
+#question [data-view="question:explore"] .pill {
+  opacity:1 !important;
+  pointer-events:auto !important;
+}
+
+/* 국가 핀의 중심은 흰색 원으로 고정해 작은 화면에서도 분명히 보이게 합니다. */
+#world .map-pin-dot {
+  background:#fff !important;
+  border:1px solid #fff !important;
+  box-shadow:0 0 .35cqw .12cqw #f01818,0 0 .7cqw #ef2020 !important;
+  z-index:3;
+}
+
+/* 물 그래픽의 선은 생수병 묶음 아래에서 시작하고 연결선은 위로 올립니다. */
+.water-mark[data-water-mark-index="1"] { translate:0 -15px !important; }
+.water-mark[data-water-mark-index="3"] { translate:50px 0 !important; }
+
+/* 상세 화면의 물 사용량 뒤로가기 화살표를 현재 위치에서 오른쪽으로 10px 옮깁니다. */
+#wardrobe .frame[data-view^="closet:"] .arrow[data-action^="garment-"]:not([data-action$="-time"]) {
+  translate:15px -10px !important;
+}
+
+/* 안내 문구가 나타나도 정부·기업·개인 아이콘의 붉은 깜빡임을 계속 유지합니다. */
+#solutions [data-view="solutions"]:has(> .timed-hint.hint-visible:not(.dismissed)) > img.artwork:has(+ .role-hit) {
+  opacity:1 !important;
+  animation:role-button-red-pulse .9s ease-in-out infinite alternate !important;
+}
+
+/* 생태계 선택 버튼 라벨은 좌우로 작게 움직여 선택 대상을 알려줍니다. */
+@keyframes eco-button-side-nudge {
+  0%,100% { translate:0 0; }
+  50% { translate:8px 0; }
+}
+#ecosystem [data-view="ecosystem"] .eco-hit span {
+  animation:eco-button-side-nudge 1.2s ease-in-out infinite;
 }
