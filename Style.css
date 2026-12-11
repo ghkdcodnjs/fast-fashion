@@ -883,9 +883,3 @@ html,body { width:100%; overflow-x:clip; }
 /* 옷장 상세 화면의 옷과 정보 패널 사이 연결선을 제거합니다. */
 #wardrobe .callout-line { display:none !important; }
 
-/* 세계지도 8개 상세 화면의 X버튼을 같은 여백으로 우측 상단에 둡니다. */
-#world .frame[data-view^="map:"] .detail-exit {
-  left:auto !important;
-  right:4% !important;
-  top:4% !important;
-}
