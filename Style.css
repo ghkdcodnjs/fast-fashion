@@ -876,9 +876,13 @@ html,body { width:100%; overflow-x:clip; }
 
 
 /* 마지막 장면은 상단 인트로처럼 화면 전체를 사용하고, 우주 배경 비율을 유지해 채운다 */
-#finale .viewport { padding-top:0; }
+#finale { height:800svh; }
+#finale .viewport { position:sticky; top:0; padding-top:0; }
 #finale .stage { width:100%; height:100%; aspect-ratio:auto; }
-#finale .intro-scene { background-size:cover; animation:none; }
+#finale .finale-scene { background-image:url("images/1-0_space.png"); background-position:center; background-size:100% 100%; animation:none; }
+#finale .final-landfill { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+#finale .earth-layout { z-index:1; }
+#finale .final-caption { z-index:2; }
 
 /* 옷장 상세 화면의 옷과 정보 패널 사이 연결선을 제거합니다. */
 #wardrobe .callout-line { display:none !important; }
