@@ -66,15 +66,19 @@ const alertSpot = intro.querySelector('.alert-location');
 const finale = chapters.finale;
 const finalEarth = finale.querySelector('.earth');
 const finalLandfill = finale.querySelector('.final-landfill');
+const finalMidLandfill = finale.querySelector('.final-mid-landfill');
 const finalCaption = finale.querySelector('.final-caption');
 const finalScene = finale.querySelector('.finale-scene');
 function paintFinale(p) {
   const progress=reducedMotion.matches?1:ease(p,.08,.92);
+  const photoSwap=ease(p,.12,.42);
+  const spaceSwap=ease(p,.42,.72);
   finalEarth.style.transformOrigin='center center';
   finalEarth.style.transform='scale('+(3.8-2.8*progress)+')';
-  finalEarth.style.opacity=ease(p,.10,.40);
-  finalScene.style.setProperty('--space-opacity',ease(p,.10,.55));
-  finalLandfill.style.opacity=1-ease(p,.12,.72);
+  finalEarth.style.opacity=spaceSwap;
+  finalScene.style.setProperty('--space-opacity',spaceSwap);
+  finalLandfill.style.opacity=1-photoSwap;
+  finalMidLandfill.style.opacity=photoSwap*(1-spaceSwap);
   finalCaption.style.opacity=ease(p,.86,.97);
 }
 function paintIntro(p) {
