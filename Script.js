@@ -63,6 +63,18 @@ const captions = [...intro.querySelectorAll('.desert-caption')];
 const satellite = intro.querySelector('.satellite');
 const ground = intro.querySelector('.ground');
 const alertSpot = intro.querySelector('.alert-location');
+const finale = chapters.finale;
+const finalEarth = finale.querySelector('.earth');
+const finalLandfill = finale.querySelector('.final-landfill');
+const finalCaption = finale.querySelector('.final-caption');
+function paintFinale(p) {
+  const progress=reducedMotion.matches?1:ease(p,.08,.92);
+  finalEarth.style.transformOrigin='center center';
+  finalEarth.style.transform='scale('+(3.8-2.8*progress)+')';
+  finalEarth.style.opacity=ease(p,.10,.40);
+  finalLandfill.style.opacity=1-ease(p,.38,.76);
+  finalCaption.style.opacity=ease(p,.86,.97);
+}
 function paintIntro(p) {
   const m=MOTION;
   const opening=p/m.introEnd;
@@ -170,6 +182,11 @@ function updateScroll(){
   const travel = intro.offsetHeight - height;
   const progress = Math.max(0, Math.min(1, -intro.getBoundingClientRect().top / travel));
   paintIntro(progress);
+  const finaleTravel = finale.offsetHeight - finale.querySelector('.viewport').clientHeight;
+  const finaleProgress = finaleTravel > 0
+    ? Math.max(0, Math.min(1, -finale.getBoundingClientRect().top / finaleTravel))
+    : 0;
+  paintFinale(finaleProgress);
   if (progress < .985) {
     clearTimeout(introTimer);
     introTimer = undefined;
