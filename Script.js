@@ -551,6 +551,25 @@ for (const frame of chapters.wardrobe.querySelectorAll('.frame[data-view$="-time
   const pointer=frame.querySelector('.callout-line');
   if(pointer){pointer.style.left='32%';pointer.style.width='17.7%';}
 }
+// 물 사용량과 분해 소요시간을 텍스트 패널 안의 두 탭으로 전환합니다.
+for (const key of ['0','1','2']) {
+  for (const isTime of [false,true]) {
+    const frame = view('closet:' + key + (isTime ? '-time' : ''));
+    for (const [mode,label,left] of [
+      ['water','물 사용량',52],
+      ['time','분해 소요 시간',74.3]
+    ]) {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'placed garment-tab';
+      tab.dataset.action = 'garment-tab-' + mode + '-' + key;
+      tab.textContent = label;
+      tab.setAttribute('aria-pressed',String(isTime === (mode === 'time')));
+      tab.style.cssText = 'left:' + left + '%;top:10.2%;width:19.8%;height:7.2%';
+      frame.append(tab);
+    }
+  }
+}
 // 상세 글을 닫을 때 왼쪽 사진이 처음 있던 자리로 되돌아갑니다.
 function backTo(section){
   const current=section.querySelector('.frame:not([hidden])');
@@ -603,6 +622,12 @@ document.addEventListener('click',event=>{
     // 마지막 질문의 '예'는 다음 장면(세계지도)으로 부드럽게 넘어갑니다.
     snapTo(scrollY + chapters.world.getBoundingClientRect().top);
   }else if(action==='open')openWardrobe();
+  else if(action.startsWith('garment-tab-')){
+    const [, , mode, key] = action.split('-');
+    const target = mode === 'time' ? key + '-time' : key;
+    const current = section.querySelector('.frame:not([hidden])');
+    if(current?.dataset.view !== 'closet:' + target)garmentDetails(target,button);
+  }
   else if(action.startsWith('garment-'))garmentDetails(action.slice(8),button);
   else if(action.startsWith('country-')){
     const next=view('map:'+action.slice(8));
