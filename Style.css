@@ -883,3 +883,28 @@ html,body { width:100%; overflow-x:clip; }
 /* 옷장 상세 화면의 옷과 정보 패널 사이 연결선을 제거합니다. */
 #wardrobe .callout-line { display:none !important; }
 
+
+/* 옷장 상세 패널의 물 사용량·분해 소요시간 전환 탭 */
+#wardrobe .garment-tab {
+  z-index:11;
+  display:grid;
+  place-items:center;
+  padding:0 .6cqw;
+  border:max(1px,.13cqw) solid #111;
+  border-radius:999px;
+  background:#f7f7f7;
+  color:#171717;
+  font-size:clamp(14px,1.875cqw,24px);
+  font-weight:500;
+  line-height:1;
+  white-space:nowrap;
+}
+#wardrobe .garment-tab[aria-pressed="true"] {
+  background:#050505;
+  border-color:#f7f7f7;
+  color:#fff;
+}
+#wardrobe .garment-tab:is(:hover,:focus-visible) {
+  outline:2px solid #fff;
+  outline-offset:2px;
+}
