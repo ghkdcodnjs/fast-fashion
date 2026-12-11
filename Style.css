@@ -881,9 +881,11 @@ html,body { width:100%; overflow-x:clip; }
 #finale .stage { width:100%; height:100%; aspect-ratio:auto; }
 #finale .finale-scene { background-image:none; animation:none; }
 #finale .finale-scene::before { content:""; position:absolute; inset:0; background:url("images/1-0_space.png") center / 100% 100% no-repeat; opacity:var(--space-opacity,0); z-index:0; pointer-events:none; }
-#finale .final-landfill { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; }
-#finale .earth-layout { z-index:2; }
-#finale .final-caption { z-index:3; }
+#finale .final-landfill, #finale .final-mid-landfill { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+#finale .final-landfill { z-index:1; }
+#finale .final-mid-landfill { opacity:0; z-index:2; }
+#finale .earth-layout { z-index:3; }
+#finale .final-caption { z-index:4; }
 
 /* 옷장 상세 화면의 옷과 정보 패널 사이 연결선을 제거합니다. */
 #wardrobe .callout-line { display:none !important; }
