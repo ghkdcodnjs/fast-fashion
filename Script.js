@@ -503,7 +503,7 @@ function openDetail(section,name,i){
   }
 }
 const baseViews={world:'map',wardrobe:'closet:open',ecosystem:'ecosystem',solutions:'solutions'};
-for (const section of [chapters.world, chapters.ecosystem]) {
+for (const section of [chapters.ecosystem]) {
   for (const frame of section.querySelectorAll('.frame[data-view*=":"]')) {
     if (frame.dataset.view === 'closet:open') continue;
     const exit=document.createElement('button');
